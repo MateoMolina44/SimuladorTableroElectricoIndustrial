@@ -1,0 +1,218 @@
+using System.Collections.Generic;
+using System.Linq;
+using Tablero.Board;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Tablero.Interaction
+{
+    /// <summary>
+    /// Herramienta cable: clic en un borne, clic en otro y se abre un popup para elegir sección,
+    /// función/color y pelado. Supr sobre un cable lo quita. Esc cancela.
+    /// Si una pieza se desmonta, sus cables se desconectan.
+    /// </summary>
+    public sealed class WireController : MonoBehaviour
+    {
+        private enum State { Idle, PickingSecond, Popup }
+
+        [SerializeField] private ToolSelector _tools;
+        [SerializeField] private UIDocument _ui;
+        [SerializeField] private Material _wireMaterial;
+        [SerializeField] private Transform _wiresRoot;
+
+        private State _state;
+        private Terminal _first;
+        private Terminal _second;
+        private LineRenderer _preview;
+        private bool _armedSecond;
+
+        private VisualElement _popup;
+        private Label _popupTitle;
+        private DropdownField _section;
+        private DropdownField _role;
+        private DropdownField _strip;
+
+        private float _lastSection = 2.5f;
+        private StripLength _lastStrip = StripLength.Correct;
+
+        public Terminal Hovered { get; private set; }
+        public Terminal First => _first;
+        public bool PopupOpen => _state == State.Popup;
+
+        private void Awake()
+        {
+            var go = new GameObject("Wire Preview");
+            go.transform.SetParent(transform, false);
+            _preview = go.AddComponent<LineRenderer>();
+            _preview.sharedMaterial = _wireMaterial;
+            _preview.widthMultiplier = 0.003f;
+            _preview.positionCount = 2;
+            _preview.enabled = false;
+        }
+
+        private void OnEnable() => DinMountable.MountChanged += OnMountChanged;
+
+        // En Start: CatalogPanel limpia la raíz del HUD en su OnEnable.
+        private void Start() => BuildPopup();
+
+        private void OnDisable() => DinMountable.MountChanged -= OnMountChanged;
+
+        private void Update()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            if (!_tools.IsActive(ToolKind.Wire))
+            {
+                if (_state != State.Idle) Cancel();
+                Hovered = null;
+                return;
+            }
+            if (_state == State.Popup) return;
+
+            bool overUi = UiPointerGate.IsOverUi(_ui);
+            Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
+            Hovered = overUi ? null : TerminalPicker.Pick(ray);
+            if (Hovered != null && (Hovered.Owner == null || !Hovered.Owner.IsMounted)) Hovered = null;
+
+            if (Keyboard.current.escapeKey.wasPressedThisFrame) Cancel();
+
+            if (_state == State.PickingSecond)
+            {
+                Vector3 end = Hovered != null
+                    ? Hovered.transform.position
+                    : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
+                _preview.SetPosition(0, _first.transform.position);
+                _preview.SetPosition(1, end);
+            }
+
+            if (!overUi && Keyboard.current.deleteKey.wasPressedThisFrame
+                && Physics.Raycast(ray, out RaycastHit hit, 5f) && hit.collider.TryGetComponent(out Wire wire))
+            {
+                Destroy(wire.gameObject);
+            }
+
+            if (overUi) return;
+
+            // El segundo borne se confirma al SOLTAR: si el popup apareciera con el botón apretado,
+            // UI Toolkit tomaría la liberación como clic sobre sus botones.
+            if (_state == State.PickingSecond && mouse.leftButton.wasReleasedThisFrame && _armedSecond)
+            {
+                _armedSecond = false;
+                if (Hovered == null) { Cancel(); return; }
+                if (Hovered == _first || Wire.Exists(_first, Hovered) || Wire.CountAt(Hovered) >= Wire.MaxWiresPerTerminal) return;
+                _second = Hovered;
+                OpenPopup();
+                return;
+            }
+
+            if (!mouse.leftButton.wasPressedThisFrame) return;
+
+            if (_state == State.Idle && Hovered != null && Wire.CountAt(Hovered) < Wire.MaxWiresPerTerminal)
+            {
+                _first = Hovered;
+                _state = State.PickingSecond;
+                _preview.enabled = true;
+                _preview.startColor = _preview.endColor = Color.yellow;
+            }
+            else if (_state == State.PickingSecond)
+            {
+                _armedSecond = true;
+            }
+        }
+
+        /// <summary>Crea un cable directamente (usado por el popup y por escenarios/tests).</summary>
+        public Wire Connect(Terminal a, Terminal b, float sectionMm2, ConductorRole role, StripLength strip)
+        {
+            var go = new GameObject("Wire", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(_wiresRoot, false);
+            var wire = go.AddComponent<Wire>();
+            wire.Setup(a, b, sectionMm2, role, strip, _wireMaterial);
+            return wire;
+        }
+
+        /// <summary>Función sugerida según la marca del borne (1/2 → L1, 3/4 → L2, 5/6 → L3...).</summary>
+        public static ConductorRole GuessRole(Terminal t)
+        {
+            switch (t.Label)
+            {
+                case "1": case "2": return ConductorRole.L1;
+                case "3": case "4": return ConductorRole.L2;
+                case "5": case "6": return ConductorRole.L3;
+                case "N": return ConductorRole.Neutral;
+                case "PE": return ConductorRole.ProtectiveEarth;
+                default: return ConductorRole.Control;
+            }
+        }
+
+        private void OnMountChanged(DinMountable piece)
+        {
+            if (piece.IsMounted) return;
+            foreach (var w in Wire.All.Where(w => piece.Terminals.Any(w.Touches)).ToList())
+            {
+                Destroy(w.gameObject);
+            }
+        }
+
+        private void Cancel()
+        {
+            _state = State.Idle;
+            _first = _second = null;
+            _armedSecond = false;
+            _preview.enabled = false;
+            if (_popup != null) _popup.style.display = DisplayStyle.None;
+        }
+
+        // ---------- Popup (UI Toolkit) ----------
+
+        private void BuildPopup()
+        {
+            var root = _ui.rootVisualElement;
+            _popup = new VisualElement { name = "wire-popup" };
+            _popup.AddToClassList("tb-panel");
+            _popupTitle = new Label { name = "wire-popup-title" };
+            _popup.Add(_popupTitle);
+
+            _section = new DropdownField("Sección", Wire.Sections.Select(s => $"{s:0.#} mm²").ToList(), 1);
+            _role = new DropdownField("Función", System.Enum.GetValues(typeof(ConductorRole)).Cast<ConductorRole>()
+                .Select(Wire.RoleName).ToList(), 0);
+            _strip = new DropdownField("Pelado", new List<string> { "Corto (3 mm)", "Correcto (10 mm)", "Largo (18 mm)" }, 1);
+            _popup.Add(_section);
+            _popup.Add(_role);
+            _popup.Add(_strip);
+
+            var buttons = new VisualElement { name = "wire-popup-buttons" };
+            var ok = new Button(Confirm) { text = "Conectar" };
+            ok.AddToClassList("tb-tool--active");
+            ok.AddToClassList("tb-tool");
+            var cancel = new Button(Cancel) { text = "Cancelar" };
+            cancel.AddToClassList("tb-tool");
+            buttons.Add(cancel);
+            buttons.Add(ok);
+            _popup.Add(buttons);
+
+            _popup.style.display = DisplayStyle.None;
+            root.Add(_popup);
+        }
+
+        private void OpenPopup()
+        {
+            _state = State.Popup;
+            _preview.SetPosition(1, _second.transform.position);
+            float est = Vector3.Distance(_first.transform.position, _second.transform.position) * 1.4f + 0.06f;
+            _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
+            _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);
+            _role.index = (int)GuessRole(_first);
+            _strip.index = (int)_lastStrip;
+            _popup.style.display = DisplayStyle.Flex;
+        }
+
+        private void Confirm()
+        {
+            _lastSection = Wire.Sections[Mathf.Max(0, _section.index)];
+            _lastStrip = (StripLength)_strip.index;
+            Connect(_first, _second, _lastSection, (ConductorRole)_role.index, _lastStrip);
+            Cancel();
+        }
+    }
+}

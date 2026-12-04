@@ -218,6 +218,14 @@ namespace Tablero.EditorTools
             SetField(screwdriver, "_tools", tools);
             SetField(screwdriver, "_ui", doc);
 
+            var wiresRoot = new GameObject("Wires").transform;
+            wiresRoot.SetParent(devicesRoot.parent, false);
+            var wires = systems.AddComponent<WireController>();
+            SetField(wires, "_tools", tools);
+            SetField(wires, "_ui", doc);
+            SetField(wires, "_wireMaterial", Mat("Wire Insulation", Color.white, 0.45f));
+            SetField(wires, "_wiresRoot", wiresRoot);
+
             var panel = uiGo.AddComponent<CatalogPanel>();
             SetField(panel, "_screwdriver", screwdriver);
             SetField(panel, "_factory", factory);

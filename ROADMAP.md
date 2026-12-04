@@ -13,7 +13,7 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 - [x] Cámara híbrida (WASD+mouse; E enfoca el tablero; clic der. orbita, medio desplaza, rueda zoom; Esc/Q sale)
 - [x] Catálogo (18 piezas, menú Tablero → Generar catálogo) + arrastrar pieza y encastre al riel DIN sin superposición
 - [x] Destornillador: mantener clic sube torque (0,9 N·m/s), Shift+clic afloja, color y lectura por borne
-- [ ] Cableado click borne→borne, popup de sección/largo/pelado
+- [x] Cableado clic borne→borne, popup de sección/función-color/pelado; largo según recorrido; máx. 2 cables por borne
 - [ ] `BoardState` → grafo de circuito → validación (fases, tierra, cortos)
 
 ## Domingo 06 — UI, feedback, datos
