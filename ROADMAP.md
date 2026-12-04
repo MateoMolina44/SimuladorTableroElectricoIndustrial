@@ -11,7 +11,7 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 ## Sábado 05 — Armado 3D
 - [x] Escena Workshop (primitivas, menú Tablero → Construir escena Workshop)
 - [x] Cámara híbrida (WASD+mouse; E enfoca el tablero; clic der. orbita, medio desplaza, rueda zoom; Esc/Q sale)
-- [ ] Catálogo + arrastrar pieza y snapping al riel DIN
+- [x] Catálogo (18 piezas, menú Tablero → Generar catálogo) + arrastrar pieza y encastre al riel DIN sin superposición
 - [ ] Destornillador: mantener click sube torque por borne
 - [ ] Cableado click borne→borne, popup de sección/largo/pelado
 - [ ] `BoardState` → grafo de circuito → validación (fases, tierra, cortos)

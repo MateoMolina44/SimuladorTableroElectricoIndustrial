@@ -3,6 +3,9 @@
     "rootNamespace": "Tablero.EditorTools",
     "references": [
         "Tablero.Player",
+        "Tablero.Board",
+        "Tablero.Interaction",
+        "Tablero.Simulation",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [

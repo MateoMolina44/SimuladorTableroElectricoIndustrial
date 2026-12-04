@@ -1,9 +1,12 @@
 using System.IO;
+using Tablero.Board;
+using Tablero.Interaction;
 using Tablero.Player;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UIElements;
 
 namespace Tablero.EditorTools
 {
@@ -28,8 +31,9 @@ namespace Tablero.EditorTools
             BuildLighting();
             BuildRoom();
             BuildWorkbench();
-            BuildCabinet();
-            BuildPlayer();
+            var rails = BuildCabinet(out Transform devicesRoot);
+            var controller = BuildPlayer();
+            BuildSystems(controller, rails, devicesRoot);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -91,7 +95,7 @@ namespace Tablero.EditorTools
             }
         }
 
-        private static void BuildCabinet()
+        private static DinRail[] BuildCabinet(out Transform devicesRoot)
         {
             var cabinetMat = Mat("Cabinet RAL7035", new Color(0.82f, 0.83f, 0.82f), 0.3f);
             var plateMat = Mat("Mounting Plate", new Color(0.9f, 0.45f, 0.12f), 0.3f);
@@ -138,11 +142,17 @@ namespace Tablero.EditorTools
             // Rieles DIN (35 x 7,5 mm) entre canaletas
             var rails = new GameObject("DIN Rails").transform;
             rails.SetParent(root, false);
-            Box("DIN Rail 1", rails, new Vector3(0f, 0.21f, front - 0.004f), new Vector3(ductW - 0.1f, 0.035f, 0.0075f), railMat);
-            Box("DIN Rail 2", rails, new Vector3(0f, -0.09f, front - 0.004f), new Vector3(ductW - 0.1f, 0.035f, 0.0075f), railMat);
+            float railLen = ductW - 0.1f;
+            var din = new[]
+            {
+                Rail("DIN Rail 1", rails, new Vector3(0f, 0.21f, front - 0.00375f), railLen, railMat),
+                Rail("DIN Rail 2", rails, new Vector3(0f, -0.09f, front - 0.00375f), railLen, railMat),
+                // Bornera debajo de la última canaleta
+                Rail("Terminal Rail", rails, new Vector3(0f, -0.36f, front - 0.00375f), railLen, railMat),
+            };
 
-            // Zona de bornera / barras debajo
-            Box("Terminal Rail", rails, new Vector3(0f, -0.36f, front - 0.004f), new Vector3(ductW - 0.1f, 0.035f, 0.0075f), railMat);
+            devicesRoot = new GameObject("Devices").transform;
+            devicesRoot.SetParent(root, false);
 
             // Foco de cámara: pivote al centro de la placa mirando hacia afuera (-Z).
             var pivot = new GameObject("Focus Pivot").transform;
@@ -157,9 +167,78 @@ namespace Tablero.EditorTools
             trigger.size = new Vector3(CabW, CabH, CabD);
             var focus = root.gameObject.AddComponent<FocusTarget>();
             SetField(focus, "_pivot", pivot);
+            return din;
         }
 
-        private static void BuildPlayer()
+        private static DinRail Rail(string name, Transform parent, Vector3 localPos, float length, Material mat)
+        {
+            // El GameObject del riel no se escala (las piezas no heredan escala): el visual va como hijo.
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            Box("Visual", go.transform, Vector3.zero, new Vector3(length, 0.035f, 0.0075f), mat);
+            var rail = go.AddComponent<DinRail>();
+            rail.Configure(length);
+            return rail;
+        }
+
+        private static void BuildSystems(HybridCameraController controller, DinRail[] rails, Transform devicesRoot)
+        {
+            var catalog = CatalogAssetBuilder.BuildAll();
+            var systems = new GameObject("Systems");
+
+            var factory = systems.AddComponent<ComponentFactory>();
+            SetField(factory, "_plasticMaterial", Mat("Device Plastic", Color.white, 0.35f));
+            SetField(factory, "_metalMaterial", Mat("Screw Metal", new Color(0.8f, 0.8f, 0.78f), 0.8f));
+            SetField(factory, "_devicesRoot", devicesRoot);
+            var so = new SerializedObject(factory);
+            var list = so.FindProperty("_catalog");
+            list.arraySize = catalog.Count;
+            for (int i = 0; i < catalog.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = catalog[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var tools = systems.AddComponent<ToolSelector>();
+            SetField(tools, "_camera", controller);
+
+            var uiGo = new GameObject("HUD");
+            var doc = uiGo.AddComponent<UIDocument>();
+            doc.panelSettings = PanelSettingsAsset();
+
+            var placement = systems.AddComponent<PlacementController>();
+            SetField(placement, "_tools", tools);
+            SetField(placement, "_factory", factory);
+            SetField(placement, "_ui", doc);
+            var pso = new SerializedObject(placement);
+            var railsProp = pso.FindProperty("_rails");
+            railsProp.arraySize = rails.Length;
+            for (int i = 0; i < rails.Length; i++) railsProp.GetArrayElementAtIndex(i).objectReferenceValue = rails[i];
+            pso.ApplyModifiedPropertiesWithoutUndo();
+
+            var panel = uiGo.AddComponent<CatalogPanel>();
+            SetField(panel, "_factory", factory);
+            SetField(panel, "_placement", placement);
+            SetField(panel, "_tools", tools);
+            SetField(panel, "_styleSheet", AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Tablero.uss"));
+        }
+
+        private static PanelSettings PanelSettingsAsset()
+        {
+            const string path = "Assets/_Project/UI/HUD PanelSettings.asset";
+            var ps = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            if (ps == null)
+            {
+                ps = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(ps, path);
+            }
+            ps.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/_Project/UI/TableroTheme.tss");
+            ps.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2Int(1920, 1080);
+            ps.match = 0.5f;
+            EditorUtility.SetDirty(ps);
+            return ps;
+        }
+
+        private static HybridCameraController BuildPlayer()
         {
             var player = new GameObject("Player");
             player.transform.position = new Vector3(0f, 0.9f, 0.5f);
@@ -178,6 +257,7 @@ namespace Tablero.EditorTools
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
             SetField(controller, "_camera", cam);
+            return controller;
         }
 
         // ---------- helpers ----------

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: x-4
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: x-4
+  _displayName: "Borne 4 mm\xB2"
+  _kind: 5
+  _description: "Borne de paso a tornillo para conductores hasta 4 mm\xB2."
+  _price: 2
+  _widthMm: 6.2
+  _heightMm: 45
+  _depthMm: 45
+  _poles: 1
+  _nominalCurrentA: 32
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 1
+  _bottomTerminals: 1
+  _topLabels:
+  - 1
+  _bottomLabels:
+  - 2
+  _bodyColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}
+  _accentColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}

@@ -1,0 +1,14 @@
+{
+    "name": "Tablero.Board",
+    "rootNamespace": "Tablero.Board",
+    "references": ["Tablero.Simulation"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

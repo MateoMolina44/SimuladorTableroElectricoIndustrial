@@ -1,0 +1,158 @@
+using System;
+using Tablero.Board;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Tablero.Interaction
+{
+    /// <summary>
+    /// Herramienta mano: arrastrar piezas desde el catálogo o desde el riel y encastrarlas en un riel DIN.
+    /// Clic izquierdo sobre una pieza montada la toma; al soltar sobre un riel con lugar se encastra,
+    /// al soltar fuera se descarta. Supr elimina la pieza bajo el cursor.
+    /// </summary>
+    public sealed class PlacementController : MonoBehaviour
+    {
+        private static readonly Color ValidTint = new Color(0.2f, 0.9f, 0.3f);
+        private static readonly Color InvalidTint = new Color(0.95f, 0.2f, 0.15f);
+
+        [SerializeField] private ToolSelector _tools;
+        [SerializeField] private ComponentFactory _factory;
+        [SerializeField] private DinRail[] _rails;
+        [SerializeField] private UIDocument _ui;
+        [SerializeField] private float _railCaptureDistance = 0.06f;
+        [SerializeField] private float _freeCarryDistance = 0.45f;
+
+        private DinMountable _carried;
+        private bool _carriedFromCatalog;
+        private bool _pressStartedInScene;
+        private DinRail _targetRail;
+        private float _targetCenter;
+
+        public DinMountable Carried => _carried;
+
+        public event Action<DinMountable> Placed;
+        public event Action<DinMountable> Removed;
+
+        /// <summary>Empieza a arrastrar una pieza nueva del catálogo.</summary>
+        public void BeginCarry(ComponentDefinition definition)
+        {
+            if (_carried != null) Discard();
+            _carried = _factory.Create(definition);
+            _carriedFromCatalog = true;
+            _carried.SetCollidersEnabled(false);
+            _pressStartedInScene = false;
+        }
+
+        private void Update()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+
+            if (!_tools.IsActive(ToolKind.Hand))
+            {
+                if (_carried != null) Discard();
+                return;
+            }
+
+            Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
+            bool overUi = UiPointerGate.IsOverUi(_ui);
+
+            if (_carried != null)
+            {
+                UpdateCarry(ray);
+                if (mouse.leftButton.wasPressedThisFrame && !overUi) _pressStartedInScene = true;
+
+                bool release = mouse.leftButton.wasReleasedThisFrame && !overUi;
+                // Desde el catálogo se hace clic (no hace falta mantener): suelta en el próximo clic en escena.
+                if (release && (!_carriedFromCatalog || _pressStartedInScene)) Drop();
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Discard();
+                return;
+            }
+
+            if (overUi) return;
+
+            if (mouse.leftButton.wasPressedThisFrame && TryPick(ray, out DinMountable picked))
+            {
+                picked.Unmount();
+                picked.SetCollidersEnabled(false);
+                _carried = picked;
+                _carriedFromCatalog = false;
+            }
+            else if (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame && TryPick(ray, out DinMountable del))
+            {
+                del.Unmount();
+                Removed?.Invoke(del);
+                Destroy(del.gameObject);
+            }
+        }
+
+        private void UpdateCarry(Ray ray)
+        {
+            _targetRail = null;
+            float bestDy = _railCaptureDistance;
+            Vector3 fallback = ray.GetPoint(_freeCarryDistance);
+
+            foreach (var rail in _rails)
+            {
+                if (!rail.RaycastPlane(ray, out Vector3 hit)) continue;
+                float dy = Mathf.Abs(rail.VerticalOffset(hit));
+                float along = rail.ToRail(hit);
+                if (dy < bestDy && Mathf.Abs(along) < rail.LengthM * 0.5f + 0.05f
+                    && rail.TryFindSlot(along, _carried.Definition.WidthM, _carried, out float center))
+                {
+                    bestDy = dy;
+                    _targetRail = rail;
+                    _targetCenter = center;
+                }
+                if (dy < 0.3f) fallback = hit + rail.Normal * 0.05f;
+            }
+
+            if (_targetRail != null)
+            {
+                Pose pose = _targetRail.PoseFor(_targetCenter, _carried.Definition.DepthM);
+                _carried.transform.SetPositionAndRotation(pose.position, pose.rotation);
+                _carried.SetTint(ValidTint);
+            }
+            else
+            {
+                _carried.transform.position = fallback;
+                if (_rails.Length > 0) _carried.transform.rotation = _rails[0].PoseFor(0f, 0f).rotation;
+                _carried.SetTint(InvalidTint);
+            }
+        }
+
+        private void Drop()
+        {
+            if (_targetRail != null)
+            {
+                var placed = _carried;
+                placed.Mount(_targetRail, _targetCenter);
+                _carried = null;
+                Placed?.Invoke(placed);
+            }
+            else
+            {
+                Discard();
+            }
+        }
+
+        private void Discard()
+        {
+            if (_carried == null) return;
+            Removed?.Invoke(_carried);
+            Destroy(_carried.gameObject);
+            _carried = null;
+        }
+
+        private static bool TryPick(Ray ray, out DinMountable picked)
+        {
+            picked = null;
+            if (Physics.Raycast(ray, out RaycastHit hit, 5f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                picked = hit.collider.GetComponentInParent<DinMountable>();
+            }
+            return picked != null;
+        }
+    }
+}

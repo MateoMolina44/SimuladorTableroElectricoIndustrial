@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: x-pe-4
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: x-pe-4
+  _displayName: "Borne tierra 4 mm\xB2"
+  _kind: 5
+  _description: "Borne de protecci\xF3n (PE) verde-amarillo, conectado al riel."
+  _price: 4
+  _widthMm: 6.2
+  _heightMm: 45
+  _depthMm: 45
+  _poles: 1
+  _nominalCurrentA: 32
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 1
+  _bottomTerminals: 1
+  _topLabels:
+  - PE
+  _bottomLabels:
+  - PE
+  _bodyColor: {r: 0.3, g: 0.65, b: 0.2, a: 1}
+  _accentColor: {r: 0.95, g: 0.85, b: 0.1, a: 1}

@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Tablero.Board
+{
+    /// <summary>Pieza física del tablero. Puede estar montada en un riel DIN o suelta (en mano).</summary>
+    public sealed class DinMountable : MonoBehaviour
+    {
+        [SerializeField] private ComponentDefinition _definition;
+
+        private readonly List<Terminal> _terminals = new List<Terminal>();
+        private Collider[] _colliders;
+        private Renderer[] _renderers;
+        private MaterialPropertyBlock _block;
+        private Color[] _baseColors;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        public ComponentDefinition Definition => _definition;
+        public DinRail Rail { get; private set; }
+        public float RailCenter { get; private set; }
+        public bool IsMounted => Rail != null;
+        public IReadOnlyList<Terminal> Terminals => _terminals;
+
+        /// <summary>Se dispara al montar (rail) o desmontar (null).</summary>
+        public static event Action<DinMountable> MountChanged;
+
+        public void Initialize(ComponentDefinition definition)
+        {
+            _definition = definition;
+            _colliders = GetComponentsInChildren<Collider>(true);
+            _renderers = GetComponentsInChildren<Renderer>(true);
+            _block ??= new MaterialPropertyBlock();
+            _baseColors = new Color[_renderers.Length];
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                _renderers[i].GetPropertyBlock(_block);
+                Color c = _block.GetColor(BaseColorId);
+                _baseColors[i] = c.a > 0f ? c : _renderers[i].sharedMaterial.GetColor(BaseColorId);
+            }
+            _terminals.Clear();
+            _terminals.AddRange(GetComponentsInChildren<Terminal>(true));
+        }
+
+        public void Mount(DinRail rail, float center)
+        {
+            if (Rail != null) Rail.Unregister(this);
+            Rail = rail;
+            RailCenter = center;
+            rail.Register(this);
+            Pose pose = rail.PoseFor(center, _definition.DepthM);
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+            SetCollidersEnabled(true);
+            SetTint(null);
+            MountChanged?.Invoke(this);
+        }
+
+        public void Unmount()
+        {
+            if (Rail == null) return;
+            Rail.Unregister(this);
+            Rail = null;
+            MountChanged?.Invoke(this);
+        }
+
+        public void SetCollidersEnabled(bool enabled)
+        {
+            foreach (var c in _colliders) c.enabled = enabled;
+        }
+
+        /// <summary>Tinte de previsualización (verde/rojo) o null para el color normal.</summary>
+        public void SetTint(Color? tint)
+        {
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                var r = _renderers[i];
+                r.GetPropertyBlock(_block);
+                _block.SetColor(BaseColorId, tint.HasValue ? Color.Lerp(_baseColors[i], tint.Value, 0.55f) : _baseColors[i]);
+                r.SetPropertyBlock(_block);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Rail != null) Rail.Unregister(this);
+        }
+    }
+}

@@ -9,8 +9,8 @@ namespace Tablero.Player
     public sealed class FocusTarget : MonoBehaviour
     {
         [SerializeField] private Transform _pivot;
-        [SerializeField] private float _startDistance = 1.4f;
-        [SerializeField] private float _minDistance = 0.4f;
+        [SerializeField] private float _startDistance = 0.9f;
+        [SerializeField] private float _minDistance = 0.25f;
         [SerializeField] private float _maxDistance = 2.5f;
         [SerializeField] private float _maxYaw = 70f;
         [SerializeField] private float _minPitch = -40f;
