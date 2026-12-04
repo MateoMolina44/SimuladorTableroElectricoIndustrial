@@ -1,6 +1,9 @@
 # DESIGN.md — Documento de diseño
 
-> Estado: borrador v0.1. Los puntos marcados **[ABIERTO]** se definen en `docs/DECISIONS.md`.
+> Estado: v0.2. Las decisiones vigentes están en `docs/DECISIONS.md` y **prevalecen** sobre este
+> documento. Resumen: **solo PC** (VR y taller con pedidos quedan como trabajo futuro), cámara
+> híbrida, dos circuitos (arranque de motor / protección + carga kW), piezas al riel DIN por
+> arrastre, cableado click borne→borne, torque manteniendo click, UI Toolkit, ES/EN.
 
 ## 1. Visión
 Un simulador de taller donde aprender a armar tableros eléctricos industriales **por prueba y

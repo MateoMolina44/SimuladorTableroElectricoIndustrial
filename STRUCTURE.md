@@ -1,5 +1,8 @@
 # STRUCTURE.md — Arquitectura y carpetas
 
+> Desde 2026-12-04 el proyecto es **solo PC**: se omiten `Input/XR` y `Prefabs/Rigs/XRRig`; la UI
+> usa **UI Toolkit** (`UI/` contiene `.uxml`/`.uss`). Ver `docs/DECISIONS.md`.
+
 ## Principios
 - **Simulación desacoplada de Unity**: la física eléctrica vive en C# puro (`Simulation`), testeable
   con EditMode tests, sin `MonoBehaviour`.

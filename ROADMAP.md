@@ -1,53 +1,33 @@
 # ROADMAP.md
 
-Cada tarea terminada = 1 commit + push. Las fechas se fijan tras `docs/DECISIONS.md`.
+Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 1 commit + push.
 
-## M0 — Setup del repositorio ✅/🔄
-- [x] Documentación base (README, DESIGN, STRUCTURE, CODESTYLE, ROADMAP, CONTRIBUTING)
-- [ ] Definir decisiones abiertas (DECISIONS.md)
-- [ ] Git LFS para binarios (.fbx, .png, .wav)
-- [ ] Estructura de carpetas `_Project` + asmdefs
-- [ ] Limpiar TutorialInfo/SampleScene
-- [ ] Instalar OpenXR + XR Interaction Toolkit + XR Plug-in Management
+## Viernes 04 — Base y simulación
+- [x] Documentación base y decisiones (DECISIONS.md)
+- [ ] Estructura `_Project` + asmdefs, limpiar TutorialInfo
+- [ ] Núcleo `Tablero.Simulation` (C# puro): carga, ΔV con ρ(T), térmico, R_contacto(torque), termomagnético B/C/D, diferencial
+- [ ] Tests EditMode de los 3 escenarios de examen
 
-## M1 — Núcleo de simulación (sin gráficos)
-- [ ] `LoadModel`: I = P / (√3·V·cosφ·η)
-- [ ] `VoltageDropModel` con ρ(T)
-- [ ] `ThermalModel` (cable + borne, integración explícita)
-- [ ] `ContactResistanceModel` (torque → R_contacto)
-- [ ] `CircuitBreakerModel` (térmico θ, magnético k_m por curva B/C/D)
-- [ ] `RcdModel` (diferencial, fuga a tierra)
-- [ ] `SimulationRunner` + tests EditMode de los 3 escenarios de examen
+## Sábado 05 — Armado 3D
+- [ ] Escena Workshop: taller, mesa, gabinete con placa y riel DIN
+- [ ] Cámara híbrida (FPS ↔ orbital al tablero)
+- [ ] Catálogo + arrastrar pieza y snapping al riel DIN
+- [ ] Destornillador: mantener click sube torque por borne
+- [ ] Cableado click borne→borne, popup de sección/largo/pelado
+- [ ] `BoardState` → grafo de circuito → validación (fases, tierra, cortos)
 
-## M2 — Tablero y topología
-- [ ] `BoardState` serializable (piezas, posiciones, cables, torques)
-- [ ] Riel DIN con snapping por módulo
-- [ ] Bornes y conexiones; grafo de circuito → validación (fases, tierra, cortos)
+## Domingo 06 — UI, feedback, datos
+- [ ] Panel UI Toolkit: 8 parámetros + lecturas en vivo
+- [ ] Color de cable por temperatura, animación de disparo, chispas/humo, sonidos
+- [ ] CsvLogger + summary.json
+- [ ] Menú principal: Sandbox (circuito a/b) + 3 escenarios de examen
+- [ ] Localización ES/EN
 
-## M3 — Interacción PC
-- [ ] Rig PC (cámara, cursor, raycast)
-- [ ] Herramientas: mano, destornillador (torque con rueda), alicate, pelacables
-- [ ] Flujo de cable: cortar largo → pelar → insertar
+## Lunes 07 — Entrega
+- [ ] Build Windows, prueba completa de los 3 escenarios, video de respaldo
 
-## M4 — Interacción VR
-- [ ] Rig XR (XRI), sockets para DIN y bornes
-- [ ] Destornillador por rotación de muñeca
-- [ ] Cambio PC ↔ VR en caliente desde Ajustes
-
-## M5 — UI y feedback
-- [ ] Panel de lecturas + panel de parámetros (sliders/selectores)
-- [ ] Shader de calor de cables, animación de disparo, sonidos
-- [ ] Menú de ajustes (modo de entrada, gráficos, audio)
-
-## M6 — Registro de datos
-- [ ] CsvLogger (cambios de parámetros + eventos de armado, lectura a +1 s)
-- [ ] SessionSummary JSON al cerrar
-
-## M7 — Taller (estructura tipo PC Building Simulator)
-- [ ] Catálogo de piezas (ScriptableObjects con datos reales)
-- [ ] Pedidos de clientes, presupuesto, tienda
-- [ ] Banco de prueba y puntaje
-
-## M8 — Pulido y entrega
-- [ ] Escenarios de examen accesibles desde menú
-- [ ] Build PC + build VR, video demo, informe
+## Trabajo futuro
+- Taller con pedidos, presupuesto, tienda y puntaje (estilo PC Building Simulator)
+- Componentes de ampliación (PLC, variador, HMI, fuente 24 V…)
+- Corte/pelado físico con herramientas
+- Soporte VR
