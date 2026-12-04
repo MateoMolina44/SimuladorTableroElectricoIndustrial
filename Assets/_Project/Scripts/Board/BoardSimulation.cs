@@ -178,7 +178,7 @@ namespace Tablero.Board
         private IEnumerable<DinMountable> MountedPieces() =>
             FindObjectsByType<DinMountable>(FindObjectsSortMode.None).Where(m => m.IsMounted);
 
-        private DinMountable FindPiece(string name) => MountedPieces().FirstOrDefault(m => m.name == name);
+        public DinMountable FindPiece(string name) => MountedPieces().FirstOrDefault(m => m.name == name);
 
         private DinMountable MountFixed(ComponentDefinition def, float desired)
         {

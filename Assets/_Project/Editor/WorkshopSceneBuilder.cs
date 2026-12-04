@@ -228,6 +228,7 @@ namespace Tablero.EditorTools
 
             var (supplyDef, outputDef) = CatalogAssetBuilder.BuildFixed();
             var board = systems.AddComponent<BoardSimulation>();
+            systems.AddComponent<BoardEffects>();
             SetField(board, "_factory", factory);
             SetField(board, "_terminalRail", rails[2]);
             SetField(board, "_supplyDefinition", supplyDef);

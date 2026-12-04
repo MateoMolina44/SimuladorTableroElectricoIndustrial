@@ -18,7 +18,7 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 
 ## Domingo 06 — UI, feedback, datos
 - [ ] Panel UI Toolkit: 8 parámetros + lecturas en vivo
-- [ ] Color de cable por temperatura, animación de disparo, chispas/humo, sonidos
+- [x] Color de cable por temperatura, animación de disparo, chispas/humo, sonidos
 - [ ] CsvLogger + summary.json
 - [ ] Menú principal: Sandbox (circuito a/b) + 3 escenarios de examen
 - [ ] Localización ES/EN

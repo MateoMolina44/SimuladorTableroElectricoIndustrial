@@ -95,6 +95,19 @@ namespace Tablero.Board
             Created?.Invoke(this);
         }
 
+        /// <summary>Tiñe la aislación según temperatura: color del rol hasta 60 °C, naranja a 90 °C, rojo/negro quemado a 140 °C.</summary>
+        public void SetHeat(float tempC)
+        {
+            var c = RoleColor(Role);
+            if (tempC > 60f) c = Color.Lerp(c, new Color(1f, 0.45f, 0.05f), Mathf.InverseLerp(60f, 90f, tempC));
+            if (tempC > 90f) c = Color.Lerp(c, new Color(0.25f, 0.05f, 0.02f), Mathf.InverseLerp(90f, 140f, tempC));
+            var r = GetComponent<MeshRenderer>();
+            var block = new MaterialPropertyBlock();
+            r.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, c);
+            r.SetPropertyBlock(block);
+        }
+
         public bool Touches(Terminal t) => A == t || B == t;
 
         public Terminal Other(Terminal t) => t == A ? B : A;

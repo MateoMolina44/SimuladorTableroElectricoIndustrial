@@ -83,6 +83,8 @@ namespace Tablero.Board
             var counters = new Dictionary<TerminalSide, int>();
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
             {
+                int dot = t.name.IndexOf('.');
+                if (dot > 0) t.name = t.name.Substring(0, dot); // Blender agrega ".001" a nombres repetidos
                 if (t.name == "Accent" && t.TryGetComponent(out MeshRenderer accent))
                 {
                     var block = new MaterialPropertyBlock();

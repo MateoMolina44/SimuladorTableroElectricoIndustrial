@@ -1,5 +1,6 @@
 using Tablero.Board;
 using Tablero.Player;
+using Tablero.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -26,6 +27,9 @@ namespace Tablero.Interaction
         private Label _focusPrompt;
         private Button _energize;
         private Label _status;
+        private VisualElement _params;
+        private Label _paramInfo;
+        private string _lastTrip;
         private VisualElement _torqueTip;
         private Label _torqueLabel;
         private VisualElement _torqueFill;
@@ -74,6 +78,8 @@ namespace Tablero.Interaction
             _status.AddToClassList("tb-panel");
             root.Add(_status);
 
+            BuildParameterPanel(root);
+
             _hint = new Label { name = "hint" };
             _hint.AddToClassList("tb-hint");
             root.Add(_hint);
@@ -95,6 +101,8 @@ namespace Tablero.Interaction
             _torqueTip.Add(bar);
             root.Add(_torqueTip);
 
+            _board.Tripped += OnTripped;
+            _board.EnergizedChanged += OnEnergizedChanged;
             _tools.ToolChanged += OnToolChanged;
             OnToolChanged(_tools.Current);
         }
@@ -102,6 +110,7 @@ namespace Tablero.Interaction
         private void OnDisable()
         {
             if (_tools != null) _tools.ToolChanged -= OnToolChanged;
+            if (_board != null) { _board.Tripped -= OnTripped; _board.EnergizedChanged -= OnEnergizedChanged; }
         }
 
         private void Update()
@@ -113,6 +122,7 @@ namespace Tablero.Interaction
             Show(_focusPrompt, cam.Mode == CameraMode.FirstPerson && cam.Hovered != null);
             UpdateTorqueTip(board);
             UpdateStatus(board);
+            UpdateParameterInfo(board);
         }
 
         private void UpdateStatus(bool board)
@@ -150,8 +160,74 @@ namespace Tablero.Interaction
             };
             if (a.CoilsOn.Count > 0) lines.Add("Bobinas energizadas: " + string.Join(", ", a.CoilsOn));
             if (a.LightsOn.Count > 0) lines.Add("Luces encendidas: " + string.Join(", ", a.LightsOn));
+            if (_lastTrip != null) lines.Add(_lastTrip);
             foreach (var w in a.Warnings) lines.Add("⚠ " + w);
             _status.text = string.Join("\n", lines);
+        }
+
+        /// <summary>Panel con los 8 parámetros del PDF: 5 editables, interruptor y torque leídos del armado.</summary>
+        private void BuildParameterPanel(VisualElement root)
+        {
+            _params = new VisualElement { name = "params" };
+            _params.AddToClassList("tb-panel");
+            _params.Add(new Label("Parámetros") { name = "params-title" });
+            var p = _board.UserParameters;
+            AddSlider("Potencia de la carga (kW)", (float)SimulationParameters.MinPowerKw, (float)SimulationParameters.MaxPowerKw,
+                (float)p.PowerKw, v => p.PowerKw = v);
+            AddSlider("Factor de potencia cos φ", (float)SimulationParameters.MinPowerFactor, (float)SimulationParameters.MaxPowerFactor,
+                (float)p.PowerFactor, v => p.PowerFactor = v);
+            AddSlider("Longitud del cable (m)", (float)SimulationParameters.MinLengthM, (float)SimulationParameters.MaxLengthM,
+                (float)p.LengthM, v => p.LengthM = v);
+            AddSlider("Temperatura ambiente (°C)", (float)SimulationParameters.MinAmbientC, (float)SimulationParameters.MaxAmbientC,
+                (float)p.AmbientC, v => p.AmbientC = v);
+            var sections = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(Wire.Sections, x => $"{x:0.#} mm²"));
+            int idx = System.Array.IndexOf(Wire.Sections, _board.FeederSectionMm2);
+            var section = new DropdownField("Sección del alimentador", sections, idx < 0 ? 1 : idx);
+            section.RegisterValueChangedCallback(_ => _board.FeederSectionMm2 = Wire.Sections[section.index]);
+            section.AddToClassList("tb-param");
+            _params.Add(section);
+            _paramInfo = new Label { name = "params-info" };
+            _params.Add(_paramInfo);
+            root.Add(_params);
+        }
+
+        private void AddSlider(string label, float min, float max, float value, System.Action<double> set)
+        {
+            var s = new Slider(label, min, max) { value = value, showInputField = true };
+            s.AddToClassList("tb-param");
+            s.RegisterValueChangedCallback(e => set(System.Math.Round(e.newValue, 2)));
+            _params.Add(s);
+        }
+
+        private void UpdateParameterInfo(bool board)
+        {
+            Show(_params, board && _tools.Current == ToolKind.Hand);
+            if (!board || _paramInfo == null) return;
+            var a = _board.Analysis;
+            var r = _board.Result;
+            var p = _board.UserParameters;
+            string breaker = a.Protection != null ? $"{a.Protection.Curve}{a.Protection.NominalA:0} A ({a.Protection.Name})" : (_board.Energized ? "sin protección en el recorrido" : "se lee al energizar");
+            double minTorque = p.TerminalTorquesNm.Count > 0 ? System.Linq.Enumerable.Min(p.TerminalTorquesNm) : 0;
+            string coord = !_board.Energized ? "—" : r.CoordinationOk ? "OK  (Ib ≤ In ≤ Iz)" : "NO CUMPLE  (Ib ≤ In ≤ Iz)";
+            string torque = _board.Energized ? $"{minTorque:0.00} N·m" : "se lee al energizar";
+            _paramInfo.text = string.Join("\n",
+                $"Interruptor: {breaker}",
+                $"Torque mínimo en bornes de potencia: {torque}",
+                $"Ib = {r.DesignCurrentA:0.0} A   Iz = {r.CableCapacityA:0.0} A   Coordinación: {coord}");
+        }
+
+        private void OnEnergizedChanged(bool on) { if (on) _lastTrip = null; }
+
+        private void OnTripped(ProtectionState state, string device)
+        {
+            string what = state switch
+            {
+                ProtectionState.ThermalTrip => "térmico (sobrecarga)",
+                ProtectionState.MagneticTrip => "magnético (cortocircuito)",
+                ProtectionState.ResidualTrip => "diferencial (fuga a tierra)",
+                _ => state.ToString(),
+            };
+            _lastTrip = $"Último disparo: {device ?? "protección"} · {what} a los {_board.Result.TimeS:0.0} s. Subí la palanca para rearmar.";
         }
 
         private void UpdateTorqueTip(bool board)
