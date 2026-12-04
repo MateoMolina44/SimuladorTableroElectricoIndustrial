@@ -16,3 +16,8 @@
 | 12 | 2026-12-04 | Idioma | Español + inglés (Unity Localization) |
 | 13 | 2026-12-04 | Efectos | Color de cable por temperatura, chispas/humo, sonidos |
 | 14 | 2026-12-04 | Arte | Assets gratuitos + modelos propios en Blender |
+| 15 | 2026-12-04 | Cámara (reemplaza #6) | Vista cenital sobre la mesa: rueda = zoom hacia el cursor, arrastre der./medio = desplazar, 0 = vista general. El tablero está acostado sobre la mesa |
+| 16 | 2026-12-04 | Flujo (reemplaza #7 y escenarios) | Tareas guiadas por un problema: tarjeta del problema + pasos en el HUD con resaltado (anillos en bornes, arco punteado del cable, línea punteada y snapping al riel) |
+| 17 | 2026-12-04 | Tareas | 8 tareas en 3 dificultades: Básicas (proteger una carga, diferencial, arranque directo), Intermedias (guardamotor, relé térmico, punto caliente, cortocircuito), Avanzada (variador de frecuencia) |
+| 18 | 2026-12-04 | Configuración | Clic en una pieza energizable abre su panel: Ir de relé térmico/guardamotor, parámetros P01–P20 del variador, TEST del diferencial, rearme |
+| 19 | 2026-12-04 | Cableado | Los cables se tienden por las canaletas (recorrido calculado), no en línea recta |

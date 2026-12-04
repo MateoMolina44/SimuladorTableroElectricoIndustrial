@@ -302,7 +302,13 @@ namespace Tablero.Interaction.Tasks
                 {
                     var t = new StepTarget();
                     t.Terminals.AddRange(c.WiredTerminals(aliases).Where(x => !TaskContext.TorqueOk(x)));
-                    if (t.Terminals.Count > 0) { t.Focus = t.Terminals[0].transform.position; t.FocusSpan = 0.3f; }
+                    if (t.Terminals.Count > 0)
+                    {
+                        var b = new Bounds(t.Terminals[0].transform.position, Vector3.zero);
+                        foreach (var term in t.Terminals) b.Encapsulate(term.transform.position);
+                        t.Focus = b.center;
+                        t.FocusSpan = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z) * 1.6f, 0.3f, 2.2f);
+                    }
                     return t;
                 },
             };

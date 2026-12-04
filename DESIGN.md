@@ -1,15 +1,14 @@
 # DESIGN.md — Documento de diseño
 
-> Estado: v0.2. Las decisiones vigentes están en `docs/DECISIONS.md` y **prevalecen** sobre este
-> documento. Resumen: **solo PC** (VR y taller con pedidos quedan como trabajo futuro), cámara
-> híbrida, dos circuitos (arranque de motor / protección + carga kW), piezas al riel DIN por
-> arrastre, cableado click borne→borne, torque manteniendo click, UI Toolkit, ES/EN.
+> Estado: v0.3. Las decisiones vigentes están en `docs/DECISIONS.md` y **prevalecen** sobre este
+> documento. Resumen: **solo PC**, tablero acostado sobre una mesa con vista cenital, tareas
+> guiadas por un problema con pasos en el HUD, configuración de aparatos (incluido variador).
 
 ## 1. Visión
-Un simulador de taller donde aprender a armar tableros eléctricos industriales **por prueba y
-error**, con física real. Sin instrucciones paso a paso: el tablero "responde" al energizarlo.
-Referencia de estructura: *PC Building Simulator* (pedidos de clientes, catálogo con datos
-reales, banco de prueba que puntúa).
+Que alguien **sin experiencia** aprenda a resolver problemas reales de tableros industriales.
+Cada tarea plantea un problema («la cinta transportadora tiene que andar a 40 Hz con rampa
+suave») y una guía lo descompone en pasos: qué pieza hace falta y por qué, dónde va, cómo se
+cablea, cómo se configura. El tablero tiene física real: si algo está mal, se nota al energizar.
 
 ## 2. Pilares
 1. **Consecuencia física visible**: cada decisión de armado modifica la simulación (torque →
@@ -21,37 +20,41 @@ reales, banco de prueba que puntúa).
 
 ## 3. Loop principal
 ```
-Taller → elegir pedido → comprar piezas (presupuesto) → armar → energizar en banco de prueba
-   ↑                                                                    │
-   └──────────── puntaje / dinero / feedback ← lecturas y disparos ←────┘
+Menú de tareas → tarjeta del problema (conceptos) → pasos guiados:
+  elegir pieza (catálogo filtrado) → colocar (línea punteada + snapping) → cablear (arco guía,
+  sección/color/pelado recomendados) → ajustar bornes → configurar → energizar y probar
+→ resumen (tiempo, pistas, correcciones, disparos) → siguiente tarea
 ```
+Cada paso se valida contra el estado real del tablero; si algo está mal se muestra el error
+concreto («el cable es de 1,5 mm², este circuito pide 2,5 mm²»).
 
-## 4. Modos de juego
-| Modo | Descripción |
-|---|---|
-| Carrera (taller) | Pedidos de clientes con presupuesto y requisitos [ABIERTO: cantidad] |
-| Sandbox | Todas las piezas, sin presupuesto, parámetros libres |
-| Escenarios de examen | 3 escenarios precargados: (1) cable 1,5 mm² + 15 kW → disparo térmico; (2) cortocircuito → disparo magnético según curva; (3) borne con torque bajo → punto caliente |
+## 4. Tareas
+| Dificultad | Tarea | Aprende |
+|---|---|---|
+| Básica | Proteger una carga | Termomagnético, I_b ≤ I_n ≤ I_z |
+| Básica | Diferencial | Protección de personas, botón TEST |
+| Básica | Arranque directo | Contactor, marcha/parada, auto-retención, piloto |
+| Intermedia | Guardamotor | Ajuste Ir, disparo por sobrecarga |
+| Intermedia | Relé térmico | Contacto 95–96, sobrecarga y rearme |
+| Intermedia | Punto caliente | Torque de bornes y calentamiento |
+| Intermedia | Cortocircuito | Pelado excesivo, disparo magnético |
+| Avanzada | Variador de frecuencia | Parámetros de chapa, origen de marcha, rampas, fallas |
+
+Además está el **tablero libre** (sandbox) con todas las piezas y el panel de parámetros.
 
 ## 5. Controles
-### PC (mouse + teclado) [ABIERTO: esquema exacto]
-- Movimiento WASD + mouse look (o cámara orbital sobre el tablero).
-- Click izq.: tomar/soltar pieza. Rueda: rotar / ajustar torque con destornillador.
-- Teclas numéricas: selección de herramienta (mano, destornillador, alicate, pelacables, multímetro).
-### VR
-- Grab físico con XR Interaction Toolkit, snapping a riel DIN y bornes (sockets).
-- Destornillador: torque por rotación de muñeca.
-- Menú de muñeca para herramientas/ajustes.
-
-### Cambio de modo
-Ajustes → "Modo de entrada: PC / VR". El `BoardState` es independiente del rig; al cambiar
-se destruye el rig activo y se instancia el otro en la misma posición.
+- Cámara cenital: rueda = zoom hacia el cursor; clic der./medio + arrastrar o WASD = desplazar; 0 = vista general.
+- 1 Mano: arrastrar piezas del catálogo al riel; clic opera palancas/pulsadores; clic con energía abre la configuración.
+- 2 Destornillador: mantener clic sube el torque, Shift+clic afloja.
+- 3 Cable: arrastrar de borne a borne; popup con sección, función/color y pelado.
+- F1: menú de tareas.
 
 ## 6. Componentes
 **Núcleo**: gabinete, placa de montaje, riel DIN, canaletas, termomagnéticos (B/C/D, 6–63 A),
 diferencial, contactor, relé térmico, guardamotor, borneras, barras colectoras y de tierra,
 luces piloto, pulsadores, parada de emergencia.
-**Ampliación**: PLC, variador, HMI, fuente 24 V, temporizadores, fusibles, supresor de transientes.
+**Incluidos además**: variador de frecuencia (P01–P20), selector 0–1.
+**Ampliación futura**: PLC, HMI, fuente 24 V, temporizadores, fusibles, supresor de transientes.
 
 Cada pieza es un `ScriptableObject` (`ComponentDefinition`) con datos reales: marca genérica,
 precio, dimensiones (módulos DIN), I_n, curva, poder de corte, etc.
@@ -79,7 +82,7 @@ precio, dimensiones (módulos DIN), I_n, curva, poder de corte, etc.
 - Panel de lecturas: I, ΔV%, T de cada cable/borne, carga térmica θ del interruptor.
 - Color de cable gris → rojo según temperatura (shader URP con propiedad `_Heat`).
 - Interruptor salta a OFF al disparar (animación + sonido).
-- [ABIERTO] Humo/chispas en cortocircuito, cámara térmica.
+- Humo y chispas en cortocircuito, sonidos de disparo; display del variador con Hz o código de falla.
 
 ## 10. Puntaje del banco de prueba [ABIERTO: pesos]
 Funciona / no funciona, cumplimiento I_b ≤ I_n ≤ I_z, ΔV% ≤ límite, T máx, prolijidad

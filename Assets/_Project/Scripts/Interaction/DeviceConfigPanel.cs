@@ -119,7 +119,7 @@ namespace Tablero.Interaction
             if (s.Options != null)
             {
                 var dd = new DropdownField(s.Options.ToList(), Mathf.RoundToInt(s.Value));
-                dd.AddToClassList("config-input");
+                dd.AddToClassList("config-input"); dd.AddToClassList("config-dropdown");
                 dd.RegisterValueChangedCallback(_ => settings.Set(s.Code, dd.index));
                 top.Add(dd);
             }

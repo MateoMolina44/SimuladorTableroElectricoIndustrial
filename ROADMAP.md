@@ -17,17 +17,28 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 - [x] Grafo de circuito (CircuitAnalyzer): cortos, falla a tierra, fases invertidas, bobinas con auto-retenido, protección aguas arriba, sección mínima; energizar y operar palancas/pulsadores
 
 ## Domingo 06 — UI, feedback, datos
-- [ ] Panel UI Toolkit: 8 parámetros + lecturas en vivo
+- [x] Panel UI Toolkit: 8 parámetros + lecturas en vivo
 - [x] Color de cable por temperatura, animación de disparo, chispas/humo, sonidos
-- [ ] CsvLogger + summary.json
-- [ ] Menú principal: Sandbox (circuito a/b) + 3 escenarios de examen
+- [x] CsvLogger + summary.json
+- [x] Menú principal: tablero libre + tareas por dificultad (reemplaza los 3 escenarios)
 - [ ] Localización ES/EN
+
+## Rediseño guiado (viernes 04, noche)
+- [x] Mesa con tablero acostado y cámara cenital con zoom por zona
+- [x] Tareas guiadas paso a paso con HUD, pistas, lista de pasos y resumen final
+- [x] Resaltado: anillos en bornes, arco del cable a hacer, ghost del lugar y snapping
+- [x] Catálogo con filtro (necesarias para la tarea / categorías)
+- [x] Panel de configuración de piezas (relé térmico, guardamotor, diferencial, variador)
+- [x] Variador de frecuencia (modelo Blender, parámetros P01–P20, rampas, fallas Er01/Er04/OC/OL) y selector
+- [x] Relé térmico y guardamotor con integración de sobrecarga; motor que gira en la mesa
+- [x] Cables por canaletas
+- [x] 8 tareas verificadas con auto-solver; 23/23 tests EditMode
 
 ## Lunes 07 — Entrega
 - [ ] Build Windows, prueba completa de los 3 escenarios, video de respaldo
 
 ## Trabajo futuro
 - Taller con pedidos, presupuesto, tienda y puntaje (estilo PC Building Simulator)
-- Componentes de ampliación (PLC, variador, HMI, fuente 24 V…)
+- Componentes de ampliación (PLC, HMI, fuente 24 V…)
 - Corte/pelado físico con herramientas
 - Soporte VR
