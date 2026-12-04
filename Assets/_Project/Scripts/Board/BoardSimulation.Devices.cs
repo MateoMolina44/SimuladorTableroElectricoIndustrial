@@ -22,7 +22,7 @@ namespace Tablero.Board
         public const float NetworkVoltage = 380f;
         public const float NetworkHz = 50f;
         private const float OverloadTau = 40f;    // acelerado para el simulador: 1,5·Ir ≈ 30 s, 7,2·Ir < 1 s
-        private const float OverloadCool = 120f;
+        private const float OverloadCool = 15f;
 
         private readonly Dictionary<string, float> _overload = new Dictionary<string, float>();
         private readonly Dictionary<string, DriveRuntime> _drives = new Dictionary<string, DriveRuntime>();

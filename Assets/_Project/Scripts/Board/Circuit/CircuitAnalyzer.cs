@@ -85,6 +85,20 @@ namespace Tablero.Board.Circuit
                 if (phases >= 1 && (src & Source.PE) != 0) result.Faults |= AssemblyFault.GroundFault;
             }
 
+            // Protección que despeja un cortocircuito/falla aunque no esté en el camino a la salida
+            // (por ejemplo, un corto entre Q1 y el contactor abierto): la más chica cuya apertura elimina la falla.
+            if ((result.Faults & (AssemblyFault.ShortCircuit | AssemblyFault.GroundFault)) != 0)
+            {
+                foreach (var d in snap.Devices.Where(d => d.On && (d.Kind == ComponentKind.CircuitBreaker
+                             || d.Kind == ComponentKind.MotorProtector || d.Kind == ComponentKind.ResidualDevice)))
+                {
+                    var cut = Build(snap, coils, d.Name, supply);
+                    if (HasFault(cut, result.Faults)) continue;
+                    if (d.Kind == ComponentKind.ResidualDevice) result.ResidualDevice ??= d;
+                    else if (result.Protection == null || d.NominalA < result.Protection.NominalA) result.Protection = d;
+                }
+            }
+
             if (output == null) return result;
             result.OutputHasEarth = (g.SourcesOf(output.T("PE")) & Source.PE) != 0;
             if (!result.OutputHasEarth) result.Warnings.Add("La salida al motor no tiene tierra (PE) conectada");
@@ -102,7 +116,8 @@ namespace Tablero.Board.Circuit
             }
 
             // Protección aguas arriba: el dispositivo que, abierto, deja la salida sin fases.
-            foreach (var d in snap.Devices.Where(d => (d.On && (d.Kind == ComponentKind.CircuitBreaker
+            bool faultProtected = result.Protection != null;
+            foreach (var d in snap.Devices.Where(d => !faultProtected && (d.On && (d.Kind == ComponentKind.CircuitBreaker
                          || d.Kind == ComponentKind.MotorProtector || d.Kind == ComponentKind.ResidualDevice))))
             {
                 var cut = Build(snap, coils, d.Name, supply);
@@ -190,6 +205,17 @@ namespace Tablero.Board.Circuit
                 g.AddSource(d.T("W"), d.DriveReverse ? Source.L2 : Source.L3);
             }
             return g;
+        }
+
+        private static bool HasFault(Graph g, AssemblyFault faults)
+        {
+            foreach (var src in g.ComponentSources())
+            {
+                int phases = CountPhases(src);
+                if ((faults & AssemblyFault.ShortCircuit) != 0 && (phases >= 2 || (phases == 1 && (src & Source.N) != 0))) return true;
+                if ((faults & AssemblyFault.GroundFault) != 0 && phases >= 1 && (src & Source.PE) != 0) return true;
+            }
+            return false;
         }
 
         private enum DriveState { Off, NoInput, Running }

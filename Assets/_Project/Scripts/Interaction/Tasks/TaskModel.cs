@@ -68,6 +68,8 @@ namespace Tablero.Interaction.Tasks
         public bool Latch;
         /// <summary>Herramienta sugerida para este paso.</summary>
         public ToolKind? Tool;
+        /// <summary>Resolución automática (pruebas y modo demostración).</summary>
+        public Action<TaskContext> AutoSolve;
     }
 
     /// <summary>Acceso al tablero para tareas: alias de piezas, bornes, cables y lecturas.</summary>
@@ -209,6 +211,7 @@ namespace Tablero.Interaction.Tasks
                        "con la línea punteada: cerca del lugar se encastra sola. Hacé clic para soltarla.",
                 Tool = ToolKind.Hand,
                 IsDone = c => c.IsPlaced(alias, defId),
+                AutoSolve = c => c.Place(alias, defId, rail),
                 Target = c =>
                 {
                     var t = new StepTarget { PlaceId = defId, PlaceRail = c.Rails[rail] };
@@ -230,6 +233,16 @@ namespace Tablero.Interaction.Tasks
                        "En la ventana elegí la sección y el color que indica la guía.",
                 Tool = ToolKind.Wire,
                 IsDone = c => wires.All(w => WireOk(c, w.a, w.b, w.section, w.role)),
+                AutoSolve = c =>
+                {
+                    foreach (var w in wires)
+                    {
+                        if (WireOk(c, w.a, w.b, w.section, w.role)) continue;
+                        var bad = c.WireBetween(w.a, w.b);
+                        if (bad != null) UnityEngine.Object.DestroyImmediate(bad.gameObject);
+                        c.Connect(w.a, w.b, w.section, w.role, StripLength.Correct, 0f);
+                    }
+                },
                 Error = c =>
                 {
                     foreach (var w in wires)
@@ -284,6 +297,7 @@ namespace Tablero.Interaction.Tasks
                        $"(entre {ScrewdriverController.GoodMinNm:0.0} y {ScrewdriverController.MaxTorqueNm:0.0} N·m). Shift + clic afloja.",
                 Tool = ToolKind.Screwdriver,
                 IsDone = c => c.WiredTerminals(aliases).All(TaskContext.TorqueOk) && c.WiredTerminals(aliases).Any(),
+                AutoSolve = c => { foreach (var t in c.WiredTerminals(aliases).ToList()) t.SetTorque(1.6f); },
                 Target = c =>
                 {
                     var t = new StepTarget();
@@ -301,6 +315,7 @@ namespace Tablero.Interaction.Tasks
                 Hint = hint ?? "Con la Mano, hacé un clic corto (sin arrastrar) sobre la pieza para abrir su configuración.",
                 Tool = ToolKind.Hand,
                 IsDone = c => Mathf.Abs(c.Setting(alias, code) - value) <= tolerance,
+                AutoSolve = c => c.Piece(alias)?.Settings?.Set(code, value),
                 Target = c =>
                 {
                     var p = c.Piece(alias);
@@ -315,11 +330,13 @@ namespace Tablero.Interaction.Tasks
                 Explain = explain,
                 Hint = "Botón «Energizar» de la barra inferior. Con el tablero energizado no se pueden mover piezas ni cables: es como en la realidad.",
                 IsDone = c => c.Energized,
+                AutoSolve = c => c.Board.SetEnergized(true),
+                Latch = true,
             };
 
         public static TaskStep Do(string title, string explain, Func<TaskContext, bool> done, string hint = null,
-            Func<TaskContext, StepTarget> target = null, bool latch = true, ToolKind? tool = null) =>
-            new TaskStep { Title = title, Explain = explain, Hint = hint, IsDone = done, Target = target, Latch = latch, Tool = tool };
+            Func<TaskContext, StepTarget> target = null, bool latch = true, ToolKind? tool = null, Action<TaskContext> solve = null) =>
+            new TaskStep { Title = title, Explain = explain, Hint = hint, IsDone = done, Target = target, Latch = latch, Tool = tool, AutoSolve = solve };
 
         public static StepTarget PieceTarget(TaskContext c, string alias, float span = 0.3f)
         {

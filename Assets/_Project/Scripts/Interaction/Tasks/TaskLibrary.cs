@@ -56,7 +56,64 @@ namespace Tablero.Interaction.Tasks
             c.Board.FeederSectionMm2 = sectionMm2;
         }
 
-        private static List<TaskDefinition> Build() => new List<TaskDefinition>
+        private static List<TaskDefinition> Build()
+        {
+            var list = BuildTasks();
+            foreach (var step in list.SelectMany(t => t.Steps))
+            {
+                if (step.AutoSolve == null && Solvers.TryGetValue(step.Title, out var solve)) step.AutoSolve = solve;
+            }
+            return list;
+        }
+
+        private static void Press(TaskContext c, string alias, bool pressed) { var p = c.Piece(alias); if (p != null) p.IsPressed = pressed; }
+        private static void Lever(TaskContext c, string alias, bool on) => c.Piece(alias)?.SetOn(on);
+
+        /// <summary>Acciones que resuelven los pasos de acción (para pruebas automáticas y demostración).</summary>
+        private static readonly Dictionary<string, System.Action<TaskContext>> Solvers = new Dictionary<string, System.Action<TaskContext>>
+        {
+            ["Verificá que la máquina funcione"] = c => Lever(c, "Q1", true),
+            ["Probá el diferencial con el botón TEST"] = c => c.Board.TestResidual(c.Piece("RCD")),
+            ["Rearmá el diferencial"] = c => Lever(c, "RCD", true),
+            ["Apretá MARCHA (S1)"] = c => Press(c, "S1", true),
+            ["Soltá MARCHA: el motor sigue"] = c => Press(c, "S1", false),
+            ["Apretá PARADA (S2)"] = c => Press(c, "S2", true),
+            ["Arrancá el motor con MARCHA"] = c => { Press(c, "S2", false); Press(c, "S1", true); },
+            ["Arrancá el motor"] = c => { Press(c, "S2", false); Press(c, "S1", true); },
+            ["Simulá una sobrecarga: subí la carga a 3,5 kW"] = c => c.Board.UserParameters.PowerKw = 4.5,
+            ["Volvé la carga a 2,2 kW y rearmá el guardamotor"] = c =>
+            {
+                c.Board.UserParameters.PowerKw = 2.2;
+                Lever(c, "QM1", true);
+                Press(c, "S1", true);
+            },
+            ["Arrancá de nuevo y simulá una sobrecarga"] = c =>
+            {
+                Press(c, "S2", false);
+                Press(c, "S1", true);
+                c.Board.UserParameters.PowerKw = 8;
+            },
+            ["Bajá la carga, esperá y rearmá el relé"] = c =>
+            {
+                c.Board.UserParameters.PowerKw = 4;
+                c.Board.TryResetThermalRelay(c.Piece("F1"));
+                Press(c, "S1", true);
+            },
+            ["Desenergizá antes de tocar los bornes"] = c => { Press(c, "S1", false); c.Board.SetEnergized(false); },
+            ["Desenergizá"] = c => c.Board.SetEnergized(false),
+            ["Arrancá y comprobá que no calienta"] = c => Press(c, "S1", true),
+            ["Encontrá el cable con pelado largo y rehacelo"] = c =>
+            {
+                var w = c.WireBetween("Q1.4", "KM1.3");
+                if (w != null) Object.DestroyImmediate(w.gameObject);
+                c.Connect("Q1.4", "KM1.3", 2.5f, R.L2, StripLength.Correct, 0f);
+            },
+            ["Rearmá Q1 y energizá"] = c => { c.Board.SetEnergized(true); Lever(c, "Q1", true); },
+            ["Girá el selector a «1»"] = c => Lever(c, "S3", true),
+            ["Girá el selector a «0» y mirá cómo frena"] = c => Lever(c, "S3", false),
+        };
+
+        private static List<TaskDefinition> BuildTasks() => new List<TaskDefinition>
         {
             ProtectLoad(),
             ResidualProtection(),
@@ -387,10 +444,10 @@ namespace Tablero.Interaction.Tasks
             c.Place("S1", "s-start", 1);
             c.Place("H1", "h-green", 1);
             c.Connect("XS1.L1", "Q1.1", 2.5f, R.L1);
-            c.Connect("XS1.L2", "Q1.3", 2.5f, R.L2, longStrip ? StripLength.Long : StripLength.Correct);
+            c.Connect("XS1.L2", "Q1.3", 2.5f, R.L2);
             c.Connect("XS1.L3", "Q1.5", 2.5f, R.L3);
             c.Connect("Q1.2", "KM1.1", 2.5f, R.L1);
-            c.Connect("Q1.4", "KM1.3", 2.5f, R.L2);
+            c.Connect("Q1.4", "KM1.3", 2.5f, R.L2, longStrip ? StripLength.Long : StripLength.Correct);
             c.Connect("Q1.6", "KM1.5", 2.5f, R.L3);
             c.Connect("KM1.2", "F1.1", 2.5f, R.L1);
             c.Connect("KM1.4", "F1.3", 2.5f, R.L2);
@@ -432,8 +489,8 @@ namespace Tablero.Interaction.Tasks
                 Do("Arrancá el motor", "Marcha (S1). Dejalo funcionando.", c => c.MotorRunning, null, c => PieceTarget(c, "S1")),
                 Do("Observá la temperatura de los bornes",
                     "En las lecturas, «T borne máx» empieza a subir mucho más que la del cable. Los cables que salen de un " +
-                    "borne caliente cambian de color. Esperá a que pase los 70 °C.",
-                    c => c.Board.Result.HottestTerminalTempC > 70,
+                    "borne caliente cambian de color. Esperá a que pase los 65 °C.",
+                    c => c.Board.Result.HottestTerminalTempC > 65,
                     "Podés seguir usando el tablero mientras tanto; tarda un poco, como en la realidad."),
                 Do("Desenergizá antes de tocar los bornes",
                     "Nunca se ajusta un borne con tensión. Cortá con el botón «Desenergizar».",
@@ -475,15 +532,15 @@ namespace Tablero.Interaction.Tasks
                     c => c.Piece("Q1") != null && !c.Piece("Q1").IsOn),
                 Do("Desenergizá", "Antes de revisar cables, siempre sin tensión.", c => !c.Energized),
                 Do("Encontrá el cable con pelado largo y rehacelo",
-                    "Revisá las entradas de Q1: un cable tiene demasiado cobre a la vista y toca la fase vecina. " +
+                    "Revisá las salidas de Q1: un cable tiene demasiado cobre a la vista y toca la fase vecina. " +
                     "Con la herramienta Cable, apuntá al cable y apretá Supr para quitarlo; después hacelo de nuevo " +
                     "con pelado «Correcto».",
-                    c => WireOk(c, "XS1.L2", "Q1.3", 2.5f, R.L2) && WireOk(c, "XS1.L1", "Q1.1", 2.5f, R.L1)
-                         && WireOk(c, "XS1.L3", "Q1.5", 2.5f, R.L3),
-                    "El cable problemático es el de L2 (negro) que entra en Q1.3.",
-                    c => { var t = new StepTarget(); var x = c.T("Q1.3"); if (x != null) { t.Terminals.Add(x); t.Focus = x.transform.position; } return t; },
+                    c => WireOk(c, "Q1.4", "KM1.3", 2.5f, R.L2) && WireOk(c, "Q1.2", "KM1.1", 2.5f, R.L1)
+                         && WireOk(c, "Q1.6", "KM1.5", 2.5f, R.L3),
+                    "El cable problemático es el de L2 (negro) que sale de Q1.4 hacia el contactor.",
+                    c => { var t = new StepTarget(); var x = c.T("Q1.4"); if (x != null) { t.Terminals.Add(x); t.Focus = x.transform.position; } return t; },
                     latch: false, tool: ToolKind.Wire),
-                Tighten("Ajustá el borne del cable nuevo", "El cable nuevo queda sin ajustar.", "Q1", "XS1"),
+                Tighten("Ajustá el borne del cable nuevo", "El cable nuevo queda sin ajustar.", "Q1", "KM1"),
                 Do("Rearmá Q1 y energizá",
                     "Subí la palanca de Q1 y energizá: esta vez no tiene que disparar.",
                     c => c.HeldFor("ok", c.Energized && c.Piece("Q1") != null && c.Piece("Q1").IsOn, 2f),

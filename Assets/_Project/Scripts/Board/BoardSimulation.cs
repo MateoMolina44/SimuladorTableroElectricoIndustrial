@@ -93,6 +93,14 @@ namespace Tablero.Board
             _coils.UnionWith(Analysis.CoilsOn);
             ApplyToParameters(Analysis);
 
+            // Cortocircuito sin ninguna protección del tablero en el camino: corta la protección de la red.
+            if ((Analysis.Faults & AssemblyFault.ShortCircuit) != 0 && Analysis.Protection == null)
+            {
+                SetEnergized(false);
+                Tripped?.Invoke(ProtectionState.MagneticTrip, "la red (aguas arriba del tablero)");
+                return;
+            }
+
             // Si el usuario volvió a subir la palanca después de un disparo, rearmar.
             if (!_sim.Breaker.IsClosed && ProtectionClosed()) _sim.Breaker.Reset();
 

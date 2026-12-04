@@ -16,8 +16,10 @@ namespace Tablero.Simulation
         private const double CopperDensity = 8960;      // kg/m³
         private const double CopperSpecificHeat = 385;  // J/(kg·K)
         private const double InsulationHeatFactor = 2.0;
-        private const double TerminalHeatCapacity = 5.0;      // J/K
-        private const double TerminalThermalResistance = 8.0; // K/W
+        // Borne: masa chica y mala disipación (plástico alrededor). τ ≈ 25 s; un borne flojo (0,3 N·m) con 8 A
+        // llega a ≈ 85 °C, uno bien ajustado sube 1–2 °C.
+        private const double TerminalHeatCapacity = 1.0;       // J/K
+        private const double TerminalThermalResistance = 25.0; // K/W
 
         private readonly ThermalNode _cable;
         private readonly List<ThermalNode> _terminals = new List<ThermalNode>();

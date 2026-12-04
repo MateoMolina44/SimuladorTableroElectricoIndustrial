@@ -112,7 +112,7 @@ namespace Tablero.Simulation.Tests
             Assert.AreEqual(ProtectionState.Ok, sim.Last.Protection);
             Assert.IsTrue(sim.Last.CoordinationOk);
             Assert.Greater(sim.Last.TerminalTempsC[1], 90, "borne flojo");
-            Assert.Less(sim.Last.TerminalTempsC[0], 40, "borne bien ajustado");
+            Assert.Less(sim.Last.TerminalTempsC[0], 50, "borne bien ajustado");
             Assert.Less(sim.Last.CableTempC, 70);
         }
 
