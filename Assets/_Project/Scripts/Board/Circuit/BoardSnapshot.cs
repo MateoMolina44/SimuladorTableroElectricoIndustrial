@@ -14,6 +14,15 @@ namespace Tablero.Board.Circuit
         public bool Pressed;
         public float NominalA;
         public TripCurve Curve = TripCurve.C;
+        /// <summary>Relé térmico disparado: 95-96 abierto.</summary>
+        public bool Tripped;
+        /// <summary>Variador: la orden de marcha viene de borneras (DI1-COM) en vez del teclado.</summary>
+        public bool DriveUsesTerminals;
+        /// <summary>Variador: tecla RUN del teclado activa.</summary>
+        public bool DriveKeypadRun;
+        public bool DriveReverse;
+        /// <summary>Variador en falla (no entrega tensión).</summary>
+        public bool DriveFault;
 
         public string T(string label) => $"{Name}.{label}";
     }

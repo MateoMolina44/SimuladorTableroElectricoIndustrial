@@ -38,6 +38,16 @@ namespace Tablero.Interaction
         public event Action<DinMountable> Removed;
         /// <summary>Se operó un aparato con el tablero energizado (palanca, pulsador, parada).</summary>
         public event Action<DinMountable> Operated;
+        /// <summary>Clic corto (sin arrastrar) sobre una pieza: abre su configuración.</summary>
+        public event Action<DinMountable> Clicked;
+
+        /// <summary>Lugar sugerido por la guía para una pieza; cerca de él la pieza se encastra sola.</summary>
+        public Func<ComponentDefinition, (DinRail rail, float center)?> Suggest;
+        [SerializeField] private float _suggestSnapDistance = 0.07f;
+        private const float DragThresholdPx = 8f;
+
+        private DinMountable _pressed;
+        private Vector2 _pressPos;
 
         /// <summary>Empieza a arrastrar una pieza nueva del catálogo.</summary>
         public void BeginCarry(ComponentDefinition definition)
@@ -88,12 +98,30 @@ namespace Tablero.Interaction
                 return;
             }
 
-            if (mouse.leftButton.wasPressedThisFrame && TryPick(ray, out DinMountable picked) && !picked.IsFixed)
+            // Clic corto = configurar; apretar y arrastrar = mover la pieza.
+            if (mouse.leftButton.wasPressedThisFrame && TryPick(ray, out DinMountable picked))
             {
-                picked.Unmount();
-                picked.SetCollidersEnabled(false);
-                _carried = picked;
-                _carriedFromCatalog = false;
+                _pressed = picked;
+                _pressPos = mouse.position.ReadValue();
+            }
+            else if (_pressed != null && mouse.leftButton.isPressed
+                     && (mouse.position.ReadValue() - _pressPos).magnitude > DragThresholdPx)
+            {
+                var piece = _pressed;
+                _pressed = null;
+                if (!piece.IsFixed)
+                {
+                    piece.Unmount();
+                    piece.SetCollidersEnabled(false);
+                    _carried = piece;
+                    _carriedFromCatalog = false;
+                }
+            }
+            else if (_pressed != null && mouse.leftButton.wasReleasedThisFrame)
+            {
+                var piece = _pressed;
+                _pressed = null;
+                Clicked?.Invoke(piece);
             }
             else if (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame
                      && TryPick(ray, out DinMountable del) && !del.IsFixed)
@@ -112,6 +140,13 @@ namespace Tablero.Interaction
         {
             if (mouse.leftButton.wasReleasedThisFrame) ReleaseHeldButton();
             if (!mouse.leftButton.wasPressedThisFrame || !TryPick(ray, out DinMountable piece)) return;
+
+            // Piezas con parámetros o botones propios (variador, térmico, guardamotor, diferencial): se abre su ventana.
+            if (DeviceConfigPanel.IsConfigurable(piece))
+            {
+                Clicked?.Invoke(piece);
+                return;
+            }
 
             switch (piece.Definition.Kind)
             {
@@ -155,6 +190,18 @@ namespace Tablero.Interaction
                     _targetCenter = center;
                 }
                 if (dy < 0.3f) fallback = hit + rail.Normal * 0.05f;
+            }
+
+            // Encastre a la sugerencia de la guía cuando la pieza está cerca de ese lugar.
+            var suggestion = Suggest?.Invoke(_carried.Definition);
+            if (suggestion is (DinRail sRail, float sCenter) && sRail.RaycastPlane(ray, out Vector3 sHit))
+            {
+                Vector3 slotPos = sRail.FrontCenter + sRail.Along * sCenter;
+                if (Vector3.Distance(sHit, slotPos) < _suggestSnapDistance && sRail.IsFree(sCenter, _carried.Definition.WidthM, _carried))
+                {
+                    _targetRail = sRail;
+                    _targetCenter = sCenter;
+                }
             }
 
             if (_targetRail != null)

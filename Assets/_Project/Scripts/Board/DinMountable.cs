@@ -26,20 +26,38 @@ namespace Tablero.Board
         public bool IsFixed { get; set; }
         /// <summary>Palanca de interruptores (termomagnético, diferencial, guardamotor). Empiezan en ON.</summary>
         public bool IsOn { get; private set; } = true;
+        /// <summary>Relé térmico disparado (abre 95-96 hasta rearmarlo).</summary>
+        public bool IsTripped { get; private set; }
+        public void SetTripped(bool tripped)
+        {
+            if (IsTripped == tripped) return;
+            IsTripped = tripped;
+            StateChanged?.Invoke(this);
+        }
+
+        public DeviceSettings Settings => GetComponent<DeviceSettings>();
+
         /// <summary>Pulsador presionado / parada de emergencia enclavada.</summary>
         public bool IsPressed { get; set; }
 
         public event Action<DinMountable> StateChanged;
 
         public bool IsSwitch => _definition != null && (_definition.Kind == ComponentKind.CircuitBreaker
-            || _definition.Kind == ComponentKind.ResidualDevice || _definition.Kind == ComponentKind.MotorProtector);
+            || _definition.Kind == ComponentKind.ResidualDevice || _definition.Kind == ComponentKind.MotorProtector
+            || _definition.Kind == ComponentKind.Selector);
 
         public void SetOn(bool on)
         {
             if (IsOn == on) return;
             IsOn = on;
             var lever = FindDeep(transform, "Lever");
-            if (lever != null)
+            if (lever != null && _definition != null && _definition.Kind == ComponentKind.Selector)
+            {
+                // Selector rotativo: 0 = manija a -45°, 1 = +45°, girando sobre el eje del frente.
+                if (!_leverBaseSet) { _leverBase = lever.localRotation; _leverBaseSet = true; }
+                lever.localRotation = Quaternion.AngleAxis(on ? -45f : 45f, Vector3.forward) * _leverBase;
+            }
+            else if (lever != null)
             {
                 var p = lever.localPosition;
                 p.y = Mathf.Abs(p.y) * (on ? 1f : -1f);
@@ -68,9 +86,13 @@ namespace Tablero.Board
         /// <summary>Se dispara al montar (rail) o desmontar (null).</summary>
         public static event Action<DinMountable> MountChanged;
 
+        private Quaternion _leverBase;
+        private bool _leverBaseSet;
+
         public void Initialize(ComponentDefinition definition)
         {
             _definition = definition;
+            if (definition.Kind == ComponentKind.Selector) { IsOn = true; SetOn(false); }
             _colliders = GetComponentsInChildren<Collider>(true);
             _renderers = GetComponentsInChildren<Renderer>(true);
             _block ??= new MaterialPropertyBlock();

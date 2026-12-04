@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: f-4-6
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: f-4-6
+  _displayName: "Rel\xE9 t\xE9rmico 4\u20136 A"
+  _kind: 3
+  _description: "Protecci\xF3n de sobrecarga para motores chicos (\u2248 2,2 kW).
+    Contacto auxiliar NC 95\u201396."
+  _price: 36
+  _widthMm: 45
+  _heightMm: 70
+  _depthMm: 75
+  _poles: 3
+  _nominalCurrentA: 6
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 4
+  _bottomTerminals: 4
+  _topLabels:
+  - 1
+  - 3
+  - 5
+  - 95
+  _bottomLabels:
+  - 2
+  - 4
+  - 6
+  - 96
+  _model: {fileID: 919132149155446097, guid: 46c233883702ab4459f2b81090e60662, type: 3}
+  _bodyColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}
+  _accentColor: {r: 0.8, g: 0.35, b: 0.1, a: 1}

@@ -47,6 +47,12 @@ namespace Tablero.EditorTools
             list.Add(Def("f-7-10", "Relé térmico 7–10 A", ComponentKind.ThermalRelay,
                 "Protección de sobrecarga del motor. Contacto auxiliar NC 95–96.", 38,
                 45, 70, 75, 3, 10, TripCurve.C, new[] { "1", "3", "5", "95" }, new[] { "2", "4", "6", "96" }, Grey, new Color(0.8f, 0.35f, 0.1f)));
+            list.Add(Def("f-4-6", "Relé térmico 4–6 A", ComponentKind.ThermalRelay,
+                "Protección de sobrecarga para motores chicos (≈ 2,2 kW). Contacto auxiliar NC 95–96.", 36,
+                45, 70, 75, 3, 6, TripCurve.C, new[] { "1", "3", "5", "95" }, new[] { "2", "4", "6", "96" }, Grey, new Color(0.8f, 0.35f, 0.1f)));
+            list.Add(Def("qm-4-6.3", "Guardamotor 4–6,3 A", ComponentKind.MotorProtector,
+                "Protección magnetotérmica del motor con ajuste 4–6,3 A.", 65,
+                45, 90, 80, 3, 6.3f, TripCurve.D, p3Top, p3Bot, Grey, new Color(0.1f, 0.1f, 0.1f)));
             list.Add(Def("qm-6-10", "Guardamotor 6–10 A", ComponentKind.MotorProtector,
                 "Protección magnetotérmica del motor con ajuste 6–10 A.", 70,
                 45, 90, 80, 3, 10, TripCurve.D, p3Top, p3Bot, Grey, new Color(0.1f, 0.1f, 0.1f)));
@@ -71,6 +77,15 @@ namespace Tablero.EditorTools
             list.Add(Def("se-estop", "Parada de emergencia", ComponentKind.EmergencyStop,
                 "Hongo rojo con retención, contacto NC 11–12.", 25,
                 40, 50, 70, 1, 0, TripCurve.C, new[] { "11" }, new[] { "12" }, new Color(0.95f, 0.8f, 0.1f), new Color(0.85f, 0.1f, 0.1f)));
+
+            list.Add(Def("s-sel", "Selector 2 posiciones (0-1)", ComponentKind.Selector,
+                "Selector rotativo con retención: en 1 cierra los contactos 1–2 y 3–4. Sirve como orden de marcha permanente.", 14,
+                45, 60, 70, 1, 0, TripCurve.C, new[] { "1", "3" }, new[] { "2", "4" }, Grey, new Color(0.85f, 0.15f, 0.1f)));
+            list.Add(Def("vfd-2k2", "Variador de frecuencia 2,2 kW", ComponentKind.FrequencyDrive,
+                "Variador trifásico 380 V, 2,2 kW / 5,5 A. Red en L1 L2 L3, motor en U V W, orden de marcha DI1–COM. " +
+                "Se configura con parámetros P01…P20.", 220,
+                72, 140, 120, 3, 5.5f, TripCurve.C, new[] { "L1", "L2", "L3" }, new[] { "U", "V", "W", "DI1", "COM" }, Grey,
+                new Color(0.3f, 0.55f, 0.9f)));
 
             AssetDatabase.SaveAssets();
             return list;
@@ -110,6 +125,8 @@ namespace Tablero.EditorTools
                 case "s-start": return "PushButton_Start";
                 case "s-stop": return "PushButton_Stop";
                 case "se-estop": return "EmergencyStop";
+                case "s-sel": return "Selector";
+                case "vfd-2k2": return "VFD";
                 case "xs-supply": return "SupplyStrip";
                 case "xm-output": return "OutputStrip";
                 default: return null;

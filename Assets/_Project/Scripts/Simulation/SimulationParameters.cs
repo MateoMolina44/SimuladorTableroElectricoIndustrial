@@ -37,6 +37,8 @@ namespace Tablero.Simulation
         public List<double> TerminalTorquesNm = new List<double> { 1.2, 1.2 };
 
         public double Efficiency = 0.9;
+        /// <summary>Fracción de la corriente nominal que toma la carga (1 = plena; un variador a 25 Hz ≈ 0,5).</summary>
+        public double LoadFactor = 1.0;
         public double RcdSensitivityA = 0.03;
         public double GroundFaultLeakageA = 0.3;
         public AssemblyFault Faults = AssemblyFault.None;

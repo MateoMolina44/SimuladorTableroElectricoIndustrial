@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Tablero.Board;
+using Tablero.Interaction.Tasks;
 using Tablero.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,51 +11,48 @@ using UnityEngine.UIElements;
 namespace Tablero.Interaction
 {
     /// <summary>
-    /// Menú principal (UI Toolkit) superpuesto a la escena: sandbox + 3 escenarios de examen.
-    /// Elegir un modo recarga la escena y lo arma; F1 vuelve al menú.
+    /// Menú principal (UI Toolkit): tareas agrupadas por dificultad + tablero libre.
+    /// Elegir una recarga la escena, carga el problema y muestra su tarjeta. F1 vuelve al menú.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class MainMenu : MonoBehaviour
     {
-        /// <summary>Escenario a armar después de recargar. Null = mostrar el menú.</summary>
+        /// <summary>Tarea a cargar después de recargar. Null = mostrar el menú.</summary>
         public static string Pending;
-        public static Scenario Current { get; private set; }
 
-        [SerializeField] private ComponentFactory _factory;
-        [SerializeField] private WireController _wires;
-        [SerializeField] private BoardSimulation _board;
-        [SerializeField] private HybridCameraController _camera;
+        [SerializeField] private TaskRunner _runner;
+        [SerializeField] private GuidePanel _guide;
+        [SerializeField] private CatalogPanel _catalog;
+        [SerializeField] private PlacementController _placement;
+        [SerializeField] private TableCamera _camera;
         [SerializeField] private StyleSheet _styleSheet;
 
         private VisualElement _overlay;
-        private Label _banner;
 
         private void OnEnable()
         {
-            if (_camera == null) _camera = FindFirstObjectByType<HybridCameraController>();
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.Clear();
             root.pickingMode = PickingMode.Ignore;
             if (_styleSheet != null) root.styleSheets.Add(_styleSheet);
             root.AddToClassList("tb-root");
 
-            _banner = new Label { name = "scenario-banner", pickingMode = PickingMode.Ignore };
-            _banner.AddToClassList("tb-panel");
-            root.Add(_banner);
-
             _overlay = new VisualElement { name = "menu-overlay" };
             var card = new VisualElement { name = "menu-card" };
             card.AddToClassList("tb-panel");
             card.Add(new Label("Simulador de tablero eléctrico industrial") { name = "menu-title" });
-            card.Add(new Label("Elegí un modo. F1 vuelve a este menú en cualquier momento.") { name = "menu-subtitle" });
-            foreach (var s in Scenarios.All)
+            card.Add(new Label("Elegí un problema para resolver. Cada tarea te guía paso a paso y explica el porqué. " +
+                               "No hace falta saber de electricidad para empezar por las básicas.") { name = "menu-subtitle" });
+            var scroll = new ScrollView { name = "menu-scroll" };
+            foreach (var group in TaskLibrary.All.GroupBy(t => t.Difficulty))
             {
-                var b = new Button(() => Choose(s.Id));
-                b.AddToClassList("menu-option");
-                b.Add(new Label(s.Title) { name = "option-title" });
-                b.Add(new Label(s.Description) { name = "option-desc" });
-                card.Add(b);
+                scroll.Add(new Label(TaskDefinition.DifficultyName(group.Key)) { name = "menu-group" });
+                foreach (var t in group) scroll.Add(Option(t.Title, t.Summary, () => Choose(t.Id)));
             }
+            scroll.Add(new Label("Libre") { name = "menu-group" });
+            scroll.Add(Option("Tablero libre", "Sin guía: armá lo que quieras con todo el catálogo y ajustá los parámetros.",
+                () => Choose(TaskLibrary.SandboxId)));
+            card.Add(scroll);
             var quit = new Button(Application.Quit) { text = "Salir" };
             quit.AddToClassList("menu-quit");
             card.Add(quit);
@@ -62,62 +60,70 @@ namespace Tablero.Interaction
             root.Add(_overlay);
         }
 
+        private static Button Option(string title, string desc, System.Action onClick)
+        {
+            var b = new Button(onClick);
+            b.AddToClassList("menu-option");
+            b.Add(new Label(title) { name = "option-title" });
+            b.Add(new Label(desc) { name = "option-desc" });
+            return b;
+        }
+
         private IEnumerator Start()
         {
+            if (_guide != null)
+            {
+                _guide.BackToMenu = () => Choose(null);
+                _guide.Retry = () => Choose(_runner.Task?.Id);
+            }
             if (Pending == null)
             {
-                ShowMenu(true);
+                _overlay.style.display = DisplayStyle.Flex;
                 yield break;
             }
-            ShowMenu(false);
-            Current = Scenarios.Find(Pending);
+            _overlay.style.display = DisplayStyle.None;
+            string id = Pending;
             Pending = null;
-            SessionLogger.JobId = Current.Id.ToUpperInvariant();
-            yield return null; // BoardSimulation.Start monta las borneras fijas
+            SessionLogger.JobId = id.ToUpperInvariant();
+            yield return null; // BoardSimulation.Start monta las borneras fijas; los paneles terminan de armarse
 
-            if (Current.Build != null)
+            var rails = FindObjectsByType<DinRail>(FindObjectsSortMode.None).OrderBy(r => r.name).ToArray();
+            var task = TaskLibrary.Find(id);
+            if (task != null)
             {
-                var ctx = new ScenarioContext
+                _runner.Load(task, rails);
+                if (_placement != null)
                 {
-                    Factory = _factory,
-                    Wires = _wires,
-                    Board = _board,
-                    Rails = FindObjectsByType<DinRail>(FindObjectsSortMode.None).OrderBy(r => r.name).ToArray(),
-                };
-                Current.Build(ctx);
+                    _placement.Suggest = def =>
+                    {
+                        var t = _runner.CurrentTarget;
+                        if (t == null || t.PlaceRail == null || t.PlaceId != def.Id) return null;
+                        return (t.PlaceRail, t.PlaceCenter);
+                    };
+                }
+                var wires = FindFirstObjectByType<WireController>();
+                if (wires != null) wires.Recommend = _runner.Recommend;
+                _catalog.ShowNeededParts();
+                _guide.ShowProblem(true);
             }
-            _banner.text = $"{Current.Title}\n{Current.Goal}";
-            _banner.style.display = DisplayStyle.Flex;
-            var focus = FindFirstObjectByType<FocusTarget>();
-            if (_camera != null && focus != null) _camera.EnterFocus(focus);
+            else
+            {
+                _catalog.SetParametersVisible(true);
+                _catalog.ShowNeededParts();
+            }
+            if (_camera != null) _camera.Overview(true);
         }
 
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f1Key.wasPressedThisFrame && _overlay.style.display != DisplayStyle.Flex)
-            {
-                Pending = null;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
+            if (kb != null && kb.f1Key.wasPressedThisFrame && _overlay.style.display != DisplayStyle.Flex) Choose(null);
         }
 
         public void Choose(string id)
         {
             Pending = id;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
-
-        private void ShowMenu(bool show)
-        {
-            _overlay.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            _banner.style.display = DisplayStyle.None;
-            if (_camera != null) _camera.enabled = !show;
-            if (show)
-            {
-                UnityEngine.Cursor.lockState = CursorLockMode.None;
-                UnityEngine.Cursor.visible = true;
-            }
         }
     }
 }

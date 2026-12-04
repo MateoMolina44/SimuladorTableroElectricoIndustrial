@@ -12,7 +12,7 @@ namespace Tablero.Board
     /// análisis de topología → parámetros efectivos (I_n, curva, sección, torques, fallas) →
     /// <see cref="CircuitSimulator"/> → disparo de la protección real del tablero.
     /// </summary>
-    public sealed class BoardSimulation : MonoBehaviour
+    public sealed partial class BoardSimulation : MonoBehaviour
     {
         [SerializeField] private ComponentFactory _factory;
         [SerializeField] private DinRail _terminalRail;
@@ -82,6 +82,8 @@ namespace Tablero.Board
             if (!Energized)
             {
                 _sim.Step(Time.fixedDeltaTime); // enfría
+                UpdateOverloadRelays(_sim.Last, Time.fixedDeltaTime);
+                UpdateDrives(Time.fixedDeltaTime);
                 return;
             }
 
@@ -95,6 +97,8 @@ namespace Tablero.Board
             if (!_sim.Breaker.IsClosed && ProtectionClosed()) _sim.Breaker.Reset();
 
             var result = _sim.Step(Time.fixedDeltaTime);
+            UpdateOverloadRelays(result, Time.fixedDeltaTime);
+            UpdateDrives(Time.fixedDeltaTime);
 
             _terminalTemps.Clear();
             var ordered = OrderedPowerTerminals(Analysis);
@@ -139,6 +143,7 @@ namespace Tablero.Board
             if (a.Motor == MotorState.Reversed) faults |= AssemblyFault.ReversedPhases;
             if (a.Motor == MotorState.Stopped || a.Motor == MotorState.MissingPhase) faults |= AssemblyFault.OpenPhase;
             p.Faults = faults;
+            p.LoadFactor = DriveLoadFactor(a);
         }
 
         private static List<(string terminal, float torque)> OrderedPowerTerminals(CircuitAnalysis a) =>
@@ -163,6 +168,8 @@ namespace Tablero.Board
                 var d = snap.Add(m.name, def.Kind, top, bottom, def.NominalCurrentA, def.Curve);
                 d.On = m.IsOn;
                 d.Pressed = m.IsPressed;
+                d.Tripped = m.IsTripped;
+                if (def.Kind == ComponentKind.FrequencyDrive) FillDriveState(m, d);
                 foreach (var t in m.Terminals) snap.Torques[t.Address] = t.TorqueNm;
             }
             foreach (var w in Wire.All)

@@ -26,6 +26,8 @@ namespace Tablero.Board
             var root = new GameObject(NextDesignation(def.Kind));
             root.transform.SetParent(_devicesRoot, false);
             var mountable = root.AddComponent<DinMountable>();
+            DeviceSettings.TryCreateFor(root, def);
+            if (def.Kind == ComponentKind.FrequencyDrive) root.AddComponent<DriveDisplay>();
 
             if (def.Model != null)
             {
@@ -152,7 +154,8 @@ namespace Tablero.Board
         }
 
         private static bool HasLever(ComponentKind kind) =>
-            kind == ComponentKind.CircuitBreaker || kind == ComponentKind.ResidualDevice || kind == ComponentKind.MotorProtector;
+            kind == ComponentKind.CircuitBreaker || kind == ComponentKind.ResidualDevice || kind == ComponentKind.MotorProtector
+            || kind == ComponentKind.Selector;
 
         private string NextDesignation(ComponentKind kind)
         {
@@ -167,6 +170,8 @@ namespace Tablero.Board
                 case ComponentKind.TerminalBlock: prefix = "X"; break;
                 case ComponentKind.PilotLight: prefix = "H"; break;
                 case ComponentKind.PushButton: prefix = "S"; break;
+                case ComponentKind.Selector: prefix = "S"; break;
+                case ComponentKind.FrequencyDrive: prefix = "U"; break;
                 case ComponentKind.SupplyTerminals: prefix = "XS"; break;
                 case ComponentKind.LoadOutput: prefix = "XM"; break;
                 default: prefix = "SE"; break;

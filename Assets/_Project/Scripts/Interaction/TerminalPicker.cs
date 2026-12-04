@@ -24,5 +24,21 @@ namespace Tablero.Interaction
             }
             return best;
         }
+
+        /// <summary>Borne montado más cercano al cursor en pantalla, dentro de <paramref name="radiusPx"/> píxeles.</summary>
+        public static Terminal PickNear(Camera cam, Vector2 screen, float radiusPx)
+        {
+            Terminal best = null;
+            float bestD = radiusPx;
+            foreach (var t in Object.FindObjectsByType<Terminal>(FindObjectsSortMode.None))
+            {
+                if (t.Owner == null || !t.Owner.IsMounted) continue;
+                Vector3 sp = cam.WorldToScreenPoint(t.transform.position);
+                if (sp.z <= 0f) continue;
+                float d = Vector2.Distance(screen, sp);
+                if (d < bestD) { bestD = d; best = t; }
+            }
+            return best;
+        }
     }
 }

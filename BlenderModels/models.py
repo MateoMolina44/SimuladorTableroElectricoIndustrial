@@ -186,6 +186,33 @@ def build_selector(col):
     return m.root
 
 
+def build_vfd(col):
+    """Variador de frecuencia compacto para riel DIN (72 × 140 × 120 mm), genérico.
+    Arriba L1 L2 L3 (red); abajo U V W (motor) y DI1 COM (orden de marcha)."""
+    W, H, D = 72, 140, 120
+    m = Model("VFD", col)
+    m.box("Body", W, D, H, 0, D / 2 - 20, 0, M["grey_teal"], bevel=2)
+    m.box("Front Panel", W - 8, 4, H - 54, 0, -21, 10, M["dark"], bevel=1.5)
+    m.box("Accent", W - 8, 1, 4, 0, -23.2, 40, M["accent"], bevel=0)
+    m.box("Display Bezel", 50, 2, 20, 0, -23.5, 26, M["black"], bevel=1)
+    disp = m.box("Display", 44, 1, 14, 0, -24.6, 26, M["lens_green"], bevel=0.3)
+    # Teclado: RUN, STOP/RESET, flechas y PRG
+    m.cyl("Key RUN", 5, 3, -16, -24, 4, M["green"], verts=20, bevel=0.6)
+    m.cyl("Key STOP", 5, 3, 16, -24, 4, M["red"], verts=20, bevel=0.6)
+    for i, (x, z) in enumerate(((0, 10), (0, -2))):
+        m.box(f"Key Arrow{i}", 9, 3, 6, x, -24, z, M["grey_light"], bevel=1)
+    m.box("Key PRG", 10, 3, 6, 0, -24, -14, M["grey_light"], bevel=1)
+    m.cyl("Pot", 6, 4, 0, -24, -28, M["black"], verts=24, bevel=0.6)
+    # Rejillas de ventilación en el frente inferior
+    for i in range(4):
+        m.box(f"Vent{i}", 46, 2, 1.6, 0, -23, -38 - i * 3.2, M["hole"], bevel=0)
+    for i, lbl in enumerate(["L1", "L2", "L3"]):
+        m.screw("T", lbl, -20 + i * 20, -20.2, 60, r=3)
+    for i, lbl in enumerate(["U", "V", "W", "DI1", "COM"]):
+        m.screw("B", lbl, -28 + i * 14, -20.2, -60, r=2.8)
+    return m.root
+
+
 def build_fuse_holder(col):
     """Portafusible seccionable DIN (18 × 85 × 60 mm) con cartucho de vidrio visible."""
     W, H, D = 18, 85, 60
@@ -288,6 +315,7 @@ BUILDERS = {
     "SupplyStrip": lambda c: build_terminal_strip(c, "SupplyStrip", ["L1", "L2", "L3", "N", "PE"]),
     "OutputStrip": lambda c: build_terminal_strip(c, "OutputStrip", ["U", "V", "W", "PE"]),
     "Motor": build_motor,
+    "VFD": build_vfd,
 }
 
 

@@ -134,8 +134,10 @@ namespace Tablero.Board
         /// Ruta: sale perpendicular al frente desde cada borne, sube/baja hacia la canaleta más cercana
         /// en vertical y se une con una curva de Bézier.
         /// </summary>
-        private static List<Vector3> BuildPath(Terminal a, Terminal b)
+        private List<Vector3> BuildPath(Terminal a, Terminal b)
         {
+            if (CableDucts.Active != null) return CableDucts.Active.Route(a, b, Mathf.Abs(GetInstanceID()) % 35);
+
             Vector3 pa = a.transform.position, pb = b.transform.position;
             Vector3 outA = -a.Owner.transform.forward, outB = -b.Owner.transform.forward;
             Vector3 dirA = a.Side == TerminalSide.Top ? a.Owner.transform.up : -a.Owner.transform.up;

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: qm-4-6.3
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: qm-4-6.3
+  _displayName: "Guardamotor 4\u20136,3 A"
+  _kind: 4
+  _description: "Protecci\xF3n magnetot\xE9rmica del motor con ajuste 4\u20136,3
+    A."
+  _price: 65
+  _widthMm: 45
+  _heightMm: 90
+  _depthMm: 80
+  _poles: 3
+  _nominalCurrentA: 6.3
+  _curve: 2
+  _residualSensitivityA: 0.03
+  _topTerminals: 3
+  _bottomTerminals: 3
+  _topLabels:
+  - 1
+  - 3
+  - 5
+  _bottomLabels:
+  - 2
+  - 4
+  - 6
+  _model: {fileID: 919132149155446097, guid: be03bd42ae2d189468082a1804ed693e, type: 3}
+  _bodyColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}
+  _accentColor: {r: 0.1, g: 0.1, b: 0.1, a: 1}

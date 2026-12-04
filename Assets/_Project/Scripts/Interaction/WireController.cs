@@ -37,6 +37,12 @@ namespace Tablero.Interaction
         private float _lastSection = 2.5f;
         private StripLength _lastStrip = StripLength.Correct;
 
+        /// <summary>La guía recomienda sección y función para un par de bornes (preselección del popup).</summary>
+        public delegate bool RecommendFn(Terminal a, Terminal b, out float section, out ConductorRole role);
+        public RecommendFn Recommend;
+        private Label _popupAdvice;
+        private bool _dragging;
+
         public Terminal Hovered { get; private set; }
         public Terminal First => _first;
         public bool PopupOpen => _state == State.Popup;
@@ -73,7 +79,8 @@ namespace Tablero.Interaction
 
             bool overUi = UiPointerGate.IsOverUi(_ui);
             Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
-            Hovered = overUi ? null : TerminalPicker.Pick(ray);
+            Hovered = overUi ? null : TerminalPicker.Pick(ray)
+                ?? TerminalPicker.PickNear(_tools.CameraController.Camera, mouse.position.ReadValue(), 16f);
             if (Hovered != null && (Hovered.Owner == null || !Hovered.Owner.IsMounted)) Hovered = null;
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame) Cancel();
@@ -95,13 +102,16 @@ namespace Tablero.Interaction
 
             if (overUi) return;
 
-            // El segundo borne se confirma al SOLTAR: si el popup apareciera con el botón apretado,
-            // UI Toolkit tomaría la liberación como clic sobre sus botones.
+            // Arrastrar de un borne a otro (o clic en uno y clic en el otro). El segundo borne se confirma al SOLTAR:
+            // si el popup apareciera con el botón apretado, UI Toolkit tomaría la liberación como clic sobre sus botones.
             if (_state == State.PickingSecond && mouse.leftButton.wasReleasedThisFrame && _armedSecond)
             {
                 _armedSecond = false;
-                if (Hovered == null) { Cancel(); return; }
-                if (Hovered == _first || Wire.Exists(_first, Hovered) || Wire.CountAt(Hovered) >= Wire.MaxWiresPerTerminal) return;
+                bool wasDrag = _dragging;
+                _dragging = false;
+                if (Hovered == _first) return; // clic simple: queda esperando el segundo borne
+                if (Hovered == null) { if (wasDrag) Cancel(); return; }
+                if (Wire.Exists(_first, Hovered) || Wire.CountAt(Hovered) >= Wire.MaxWiresPerTerminal) return;
                 _second = Hovered;
                 OpenPopup();
                 return;
@@ -113,6 +123,8 @@ namespace Tablero.Interaction
             {
                 _first = Hovered;
                 _state = State.PickingSecond;
+                _armedSecond = true;
+                _dragging = true;
                 _preview.enabled = true;
                 _preview.startColor = _preview.endColor = Color.yellow;
             }
@@ -160,6 +172,7 @@ namespace Tablero.Interaction
             _state = State.Idle;
             _first = _second = null;
             _armedSecond = false;
+            _dragging = false;
             _preview.enabled = false;
             if (_popup != null) _popup.style.display = DisplayStyle.None;
         }
@@ -178,6 +191,8 @@ namespace Tablero.Interaction
             _role = new DropdownField("Función", System.Enum.GetValues(typeof(ConductorRole)).Cast<ConductorRole>()
                 .Select(Wire.RoleName).ToList(), 0);
             _strip = new DropdownField("Pelado", new List<string> { "Corto (3 mm)", "Correcto (10 mm)", "Largo (18 mm)" }, 1);
+            _popupAdvice = new Label { name = "wire-popup-advice" };
+            _popup.Add(_popupAdvice);
             _popup.Add(_section);
             _popup.Add(_role);
             _popup.Add(_strip);
@@ -204,7 +219,19 @@ namespace Tablero.Interaction
             _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
             _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);
             _role.index = (int)GuessRole(_first);
-            _strip.index = (int)_lastStrip;
+            _strip.index = (int)StripLength.Correct;
+            if (Recommend != null && Recommend(_first, _second, out float sec, out ConductorRole role))
+            {
+                _section.index = Mathf.Max(0, System.Array.IndexOf(Wire.Sections, sec));
+                _role.index = (int)role;
+                _popupAdvice.text = $"La guía recomienda: {sec:0.#} mm² · {Wire.RoleName(role)} · pelado correcto (10 mm).";
+                _popupAdvice.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _popupAdvice.text = "Sección: potencia 2,5 mm², comando 1,5 mm². Color según la fase. Pelado: el cobre justo dentro del borne.";
+                _popupAdvice.style.display = DisplayStyle.Flex;
+            }
             _popup.style.display = DisplayStyle.Flex;
         }
 

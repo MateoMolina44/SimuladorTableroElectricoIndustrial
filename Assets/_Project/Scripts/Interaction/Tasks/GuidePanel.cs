@@ -1,0 +1,245 @@
+using System;
+using Tablero.Player;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Tablero.Interaction.Tasks
+{
+    /// <summary>
+    /// HUD de la guía (UI Toolkit): tarjeta del problema al empezar, paso actual con explicación, error y pista,
+    /// lista de pasos y resumen al terminar.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class GuidePanel : MonoBehaviour
+    {
+        [SerializeField] private TaskRunner _runner;
+        [SerializeField] private TableCamera _camera;
+
+        /// <summary>Volver al menú (lo asigna MainMenu).</summary>
+        public Action BackToMenu;
+        public Action Retry;
+
+        private VisualElement _panel;
+        private Label _chip, _title, _progressText, _stepTitle, _explain, _error, _hint;
+        private VisualElement _progressFill;
+        private Button _hintButton, _showButton, _listButton;
+        private ScrollView _list;
+        private VisualElement _modal;
+        private int _shownStep = -2;
+        private bool _hintOpen;
+
+        private void Start()
+        {
+            var root = GetComponent<UIDocument>().rootVisualElement;
+
+            _panel = new VisualElement { name = "guide" };
+            _panel.AddToClassList("tb-panel");
+            var header = new VisualElement { name = "guide-header" };
+            _chip = new Label { name = "guide-chip" };
+            _title = new Label { name = "guide-title" };
+            header.Add(_chip);
+            header.Add(_title);
+            _panel.Add(header);
+
+            var bar = new VisualElement { name = "guide-bar" };
+            _progressFill = new VisualElement { name = "guide-bar-fill" };
+            bar.Add(_progressFill);
+            _panel.Add(bar);
+            _progressText = new Label { name = "guide-progress" };
+            _panel.Add(_progressText);
+
+            _stepTitle = new Label { name = "guide-step" };
+            _explain = new Label { name = "guide-explain" };
+            _error = new Label { name = "guide-error" };
+            _hint = new Label { name = "guide-hint" };
+            _panel.Add(_stepTitle);
+            _panel.Add(_explain);
+            _panel.Add(_error);
+            _panel.Add(_hint);
+
+            var buttons = new VisualElement { name = "guide-buttons" };
+            _hintButton = GuideButton("Pista", ToggleHint);
+            _showButton = GuideButton("Mostrar", FocusTarget);
+            _listButton = GuideButton("Pasos", ToggleList);
+            buttons.Add(_hintButton);
+            buttons.Add(_showButton);
+            buttons.Add(_listButton);
+            buttons.Add(GuideButton("Problema", () => ShowProblem(false)));
+            _panel.Add(buttons);
+
+            _list = new ScrollView { name = "guide-list" };
+            _list.style.display = DisplayStyle.None;
+            _panel.Add(_list);
+
+            _panel.style.display = DisplayStyle.None;
+            root.Add(_panel);
+
+            _modal = new VisualElement { name = "guide-modal" };
+            _modal.style.display = DisplayStyle.None;
+            root.Add(_modal);
+
+            _runner.StepChanged += OnStepChanged;
+            _runner.Finished += ShowSummary;
+        }
+
+        private void OnDestroy()
+        {
+            if (_runner == null) return;
+            _runner.StepChanged -= OnStepChanged;
+            _runner.Finished -= ShowSummary;
+        }
+
+        private static Button GuideButton(string text, Action onClick)
+        {
+            var b = new Button(onClick) { text = text };
+            b.AddToClassList("guide-button");
+            return b;
+        }
+
+        /// <summary>Muestra la tarjeta del problema. Al empezar, el botón arranca los pasos.</summary>
+        public void ShowProblem(bool first)
+        {
+            var task = _runner.Task;
+            if (task == null) return;
+            _modal.Clear();
+            var card = new ScrollView { name = "guide-card" };
+            card.AddToClassList("tb-panel");
+            card.Add(new Label($"{TaskDefinition.DifficultyName(task.Difficulty)}") { name = "card-chip" });
+            card.Add(new Label(task.Title) { name = "card-title" });
+            card.Add(new Label(task.Problem) { name = "card-text" });
+            if (task.Concepts.Count > 0)
+            {
+                card.Add(new Label("Lo que vas a aprender") { name = "card-subtitle" });
+                foreach (var (term, meaning) in task.Concepts)
+                {
+                    var row = new VisualElement();
+                    row.AddToClassList("card-concept");
+                    row.Add(new Label(term) { name = "concept-term" });
+                    row.Add(new Label(meaning) { name = "concept-text" });
+                    card.Add(row);
+                }
+            }
+            var buttons = new VisualElement { name = "card-buttons" };
+            if (first)
+            {
+                buttons.Add(CardButton("Volver al menú", () => BackToMenu?.Invoke(), false));
+                buttons.Add(CardButton("Empezar", Begin, true));
+            }
+            else
+            {
+                buttons.Add(CardButton("Cerrar", () => _modal.style.display = DisplayStyle.None, true));
+            }
+            card.Add(buttons);
+            _modal.Add(card);
+            _modal.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>Cierra la tarjeta del problema y arranca los pasos.</summary>
+        public void Begin()
+        {
+            _modal.style.display = DisplayStyle.None;
+            _panel.style.display = DisplayStyle.Flex;
+            _runner.StartSteps();
+        }
+
+        private void ShowSummary()
+        {
+            _modal.Clear();
+            var card = new VisualElement { name = "guide-card" };
+            card.AddToClassList("tb-panel");
+            card.Add(new Label("¡Tarea completada!") { name = "card-title" });
+            card.Add(new Label(_runner.Task.Title) { name = "card-subtitle" });
+            int min = Mathf.FloorToInt(_runner.ElapsedS / 60f), sec = Mathf.FloorToInt(_runner.ElapsedS % 60f);
+            card.Add(new Label(
+                $"Tiempo: {min} min {sec:00} s\n" +
+                $"Pistas usadas: {_runner.HintsUsed}\n" +
+                $"Correcciones de cables: {_runner.Mistakes}\n" +
+                $"Disparos de protecciones: {_runner.Trips}") { name = "card-text" });
+            var buttons = new VisualElement { name = "card-buttons" };
+            buttons.Add(CardButton("Seguir en el tablero", () => _modal.style.display = DisplayStyle.None, false));
+            buttons.Add(CardButton("Repetir", () => Retry?.Invoke(), false));
+            buttons.Add(CardButton("Menú de tareas", () => BackToMenu?.Invoke(), true));
+            card.Add(buttons);
+            _modal.Add(card);
+            _modal.style.display = DisplayStyle.Flex;
+            _panel.style.display = DisplayStyle.None;
+        }
+
+        private static Button CardButton(string text, Action onClick, bool primary)
+        {
+            var b = new Button(onClick) { text = text };
+            b.AddToClassList("card-button");
+            if (primary) b.AddToClassList("card-button--primary");
+            return b;
+        }
+
+        private void OnStepChanged(int index)
+        {
+            _hintOpen = false;
+            FocusTarget();
+        }
+
+        private void Update()
+        {
+            if (_panel == null || _runner.Task == null || !_runner.Started || _runner.Completed) return;
+            var task = _runner.Task;
+            int i = _runner.CurrentIndex;
+            var step = _runner.Current;
+            if (step == null) return;
+
+            if (i != _shownStep)
+            {
+                _shownStep = i;
+                _chip.text = TaskDefinition.DifficultyName(task.Difficulty);
+                _title.text = task.Title;
+                _progressText.text = $"Paso {i + 1} de {task.Steps.Count}";
+                _progressFill.style.width = Length.Percent(100f * i / task.Steps.Count);
+                _stepTitle.text = step.Title;
+                _explain.text = step.Explain;
+                _hint.text = step.Hint ?? "";
+                _hintButton.SetEnabled(!string.IsNullOrEmpty(step.Hint));
+                RebuildList();
+            }
+            _hint.style.display = _hintOpen && !string.IsNullOrEmpty(step.Hint) ? DisplayStyle.Flex : DisplayStyle.None;
+            _showButton.SetEnabled(_runner.CurrentTarget?.Focus != null);
+            string err = _runner.CurrentError;
+            _error.text = err ?? "";
+            _error.style.display = string.IsNullOrEmpty(err) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        private void ToggleHint()
+        {
+            if (!_hintOpen) _runner.HintsUsed++;
+            _hintOpen = !_hintOpen;
+        }
+
+        private void ToggleList()
+        {
+            bool show = _list.style.display == DisplayStyle.None;
+            _list.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            RebuildList();
+        }
+
+        private void RebuildList()
+        {
+            if (_list.style.display == DisplayStyle.None) return;
+            _list.Clear();
+            var steps = _runner.Task.Steps;
+            for (int k = 0; k < steps.Count; k++)
+            {
+                string mark = k < _runner.CurrentIndex ? "✓" : k == _runner.CurrentIndex ? "▶" : "·";
+                var l = new Label($"{mark}  {steps[k].Title}");
+                l.AddToClassList("guide-list-item");
+                if (k < _runner.CurrentIndex) l.AddToClassList("guide-list-item--done");
+                if (k == _runner.CurrentIndex) l.AddToClassList("guide-list-item--current");
+                _list.Add(l);
+            }
+        }
+
+        private void FocusTarget()
+        {
+            var t = _runner.CurrentTarget;
+            if (t?.Focus != null && _camera != null) _camera.FocusOn(t.Focus.Value, t.FocusSpan);
+        }
+    }
+}

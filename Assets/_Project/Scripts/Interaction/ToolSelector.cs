@@ -7,14 +7,14 @@ namespace Tablero.Interaction
 {
     public enum ToolKind { Hand, Screwdriver, Wire }
 
-    /// <summary>Herramienta activa en modo orbital. Teclas 1 = mano, 2 = destornillador, 3 = cable.</summary>
+    /// <summary>Herramienta activa sobre la mesa. Teclas 1 = mano, 2 = destornillador, 3 = cable.</summary>
     public sealed class ToolSelector : MonoBehaviour
     {
-        [SerializeField] private HybridCameraController _camera;
+        [SerializeField] private TableCamera _camera;
 
         public ToolKind Current { get; private set; } = ToolKind.Hand;
-        public HybridCameraController CameraController => _camera;
-        public bool InBoardView => _camera != null && _camera.Mode == CameraMode.Orbit;
+        public TableCamera CameraController => _camera;
+        public bool InBoardView => _camera != null && _camera.isActiveAndEnabled;
 
         public event Action<ToolKind> ToolChanged;
 

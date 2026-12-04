@@ -1,6 +1,7 @@
 using System.IO;
 using Tablero.Board;
 using Tablero.Interaction;
+using Tablero.Interaction.Tasks;
 using Tablero.Player;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,7 +22,9 @@ namespace Tablero.EditorTools
 
         // Medidas del gabinete (m)
         private const float CabW = 0.8f, CabH = 1.0f, CabD = 0.25f, Wall = 0.015f;
-        private static readonly Vector3 CabinetCenter = new Vector3(0f, 1.35f, 3.85f);
+        private const float TableTopY = 0.9f;
+        // Gabinete acostado sobre la mesa con el frente hacia arriba (la mitad de la profundidad sobre la tabla).
+        private static readonly Vector3 CabinetCenter = new Vector3(0f, TableTopY + CabD * 0.5f, 0f);
 
         [MenuItem("Tablero/Construir escena Workshop")]
         public static void Build()
@@ -30,9 +33,9 @@ namespace Tablero.EditorTools
 
             BuildLighting();
             BuildRoom();
-            BuildWorkbench();
-            var rails = BuildCabinet(out Transform devicesRoot);
-            var controller = BuildPlayer();
+            BuildTable();
+            var rails = BuildCabinet(out Transform devicesRoot, out Transform boardCenter);
+            var controller = BuildCamera(boardCenter, rails);
             BuildSystems(controller, rails, devicesRoot);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
@@ -62,7 +65,7 @@ namespace Tablero.EditorTools
                 lamp.intensity = 2.5f;
                 lamp.color = new Color(1f, 0.96f, 0.88f);
                 lamp.shadows = LightShadows.Soft;
-                lamp.transform.position = new Vector3(i == 0 ? -1.5f : 1.5f, 2.8f, 2f);
+                lamp.transform.position = new Vector3(i == 0 ? -0.8f : 0.8f, 2.4f, -0.3f);
             }
         }
 
@@ -80,22 +83,21 @@ namespace Tablero.EditorTools
             Box("Wall West", room, new Vector3(-5.05f, 1.5f, 1f), new Vector3(0.1f, 3f, 8f), wall);
         }
 
-        private static void BuildWorkbench()
+        private static void BuildTable()
         {
-            var bench = new GameObject("Workbench").transform;
-            bench.position = new Vector3(-2.2f, 0f, 3.9f);
+            var table = new GameObject("Table").transform;
             var top = Mat("Wood", new Color(0.55f, 0.38f, 0.22f), 0.2f);
             var steel = Mat("Steel Dark", new Color(0.2f, 0.21f, 0.23f), 0.6f);
 
-            Box("Top", bench, new Vector3(0f, 0.9f, 0f), new Vector3(1.8f, 0.05f, 0.7f), top);
+            Box("Top", table, new Vector3(0f, TableTopY - 0.025f, 0f), new Vector3(1.8f, 0.05f, 1.4f), top);
             foreach (var x in new[] { -0.85f, 0.85f })
-            foreach (var z in new[] { -0.3f, 0.3f })
+            foreach (var z in new[] { -0.65f, 0.65f })
             {
-                Box("Leg", bench, new Vector3(x, 0.44f, z), new Vector3(0.05f, 0.88f, 0.05f), steel);
+                Box("Leg", table, new Vector3(x, (TableTopY - 0.05f) * 0.5f, z), new Vector3(0.05f, TableTopY - 0.05f, 0.05f), steel);
             }
         }
 
-        private static DinRail[] BuildCabinet(out Transform devicesRoot)
+        private static DinRail[] BuildCabinet(out Transform devicesRoot, out Transform boardCenter)
         {
             var cabinetMat = Mat("Cabinet RAL7035", new Color(0.82f, 0.83f, 0.82f), 0.3f);
             var plateMat = Mat("Mounting Plate", new Color(0.9f, 0.45f, 0.12f), 0.3f);
@@ -104,8 +106,8 @@ namespace Tablero.EditorTools
 
             var root = new GameObject("Cabinet").transform;
             root.position = CabinetCenter;
-            // El frente del gabinete mira a -Z (hacia el jugador). El pivote mira hacia afuera.
-            root.rotation = Quaternion.identity;
+            // Acostado sobre la mesa: el frente (-Z local) mira hacia arriba y la parte superior (+Y local) hacia +Z.
+            root.rotation = Quaternion.Euler(90f, 0f, 0f);
 
             var body = new GameObject("Body").transform;
             body.SetParent(root, false);
@@ -116,12 +118,6 @@ namespace Tablero.EditorTools
             Box("Top", body, new Vector3(0f, CabH * 0.5f - Wall * 0.5f, 0f), new Vector3(CabW, Wall, CabD), cabinetMat);
             Box("Bottom", body, new Vector3(0f, -CabH * 0.5f + Wall * 0.5f, 0f), new Vector3(CabW, Wall, CabD), cabinetMat);
 
-            // Puerta abierta ~110°, bisagra a la izquierda.
-            var hinge = new GameObject("Door Hinge").transform;
-            hinge.SetParent(root, false);
-            hinge.localPosition = new Vector3(-CabW * 0.5f, 0f, -hd);
-            hinge.localRotation = Quaternion.Euler(0f, 110f, 0f);
-            Box("Door", hinge, new Vector3(CabW * 0.5f, 0f, -Wall * 0.5f), new Vector3(CabW, CabH, Wall), cabinetMat);
 
             // Placa de montaje
             float plateZ = hd - Wall - 0.012f;
@@ -136,8 +132,10 @@ namespace Tablero.EditorTools
             }
             foreach (var x in new[] { -ductW * 0.5f + 0.02f, ductW * 0.5f - 0.02f })
             {
-                Box("Cable Duct V", root, new Vector3(x, -0.06f, front - 0.02f), new Vector3(0.04f, 0.6f, 0.04f), ductMat);
+                Box("Cable Duct V", root, new Vector3(x, 0.06f, front - 0.02f), new Vector3(0.04f, 0.64f, 0.04f), ductMat);
             }
+            var ducts = root.gameObject.AddComponent<CableDucts>();
+            ducts.EditorSetup(new[] { 0.36f, 0.06f, -0.24f }, new[] { -ductW * 0.5f + 0.02f, ductW * 0.5f - 0.02f }, front - 0.02f, 0.02f);
 
             // Rieles DIN (35 x 7,5 mm) entre canaletas
             var rails = new GameObject("DIN Rails").transform;
@@ -154,19 +152,10 @@ namespace Tablero.EditorTools
             devicesRoot = new GameObject("Devices").transform;
             devicesRoot.SetParent(root, false);
 
-            // Foco de cámara: pivote al centro de la placa mirando hacia afuera (-Z).
-            var pivot = new GameObject("Focus Pivot").transform;
-            pivot.SetParent(root, false);
-            pivot.localPosition = new Vector3(0f, 0f, front);
-            pivot.localRotation = Quaternion.LookRotation(Vector3.back);
-
-            var focusVolume = new GameObject("Focus Volume");
-            focusVolume.transform.SetParent(root, false);
-            var trigger = focusVolume.AddComponent<BoxCollider>();
-            trigger.isTrigger = true;
-            trigger.size = new Vector3(CabW, CabH, CabD);
-            var focus = root.gameObject.AddComponent<FocusTarget>();
-            SetField(focus, "_pivot", pivot);
+            // Centro del tablero para la cámara: +Y local = arriba en pantalla, -forward = normal del frente.
+            boardCenter = new GameObject("Board Center").transform;
+            boardCenter.SetParent(root, false);
+            boardCenter.localPosition = new Vector3(0f, 0f, front);
             return din;
         }
 
@@ -182,7 +171,7 @@ namespace Tablero.EditorTools
             return rail;
         }
 
-        private static void BuildSystems(HybridCameraController controller, DinRail[] rails, Transform devicesRoot)
+        private static void BuildSystems(TableCamera controller, DinRail[] rails, Transform devicesRoot)
         {
             var catalog = CatalogAssetBuilder.BuildAll();
             var systems = new GameObject("Systems");
@@ -246,16 +235,63 @@ namespace Tablero.EditorTools
 
             systems.AddComponent<SessionLogger>();
 
+            // Tareas guiadas
+            var runner = systems.AddComponent<TaskRunner>();
+            SetField(runner, "_factory", factory);
+            SetField(runner, "_wires", wires);
+            SetField(runner, "_board", board);
+            SetField(runner, "_tools", tools);
+            var highlighter = systems.AddComponent<GuideHighlighter>();
+            SetField(highlighter, "_runner", runner);
+            SetField(highlighter, "_placement", placement);
+            SetField(panel, "_runner", runner);
+
+            var guide = uiGo.AddComponent<GuidePanel>();
+            SetField(guide, "_runner", runner);
+            SetField(guide, "_camera", controller);
+            var config = uiGo.AddComponent<DeviceConfigPanel>();
+            SetField(config, "_placement", placement);
+            SetField(config, "_board", board);
+
             var menuGo = new GameObject("Main Menu");
-            menuGo.transform.SetParent(uiGo.transform.parent, false);
             var menuDoc = menuGo.AddComponent<UIDocument>();
             menuDoc.panelSettings = PanelSettingsAsset();
             menuDoc.sortingOrder = 10;
             var menu = menuGo.AddComponent<MainMenu>();
-            SetField(menu, "_factory", factory);
-            SetField(menu, "_wires", wires);
-            SetField(menu, "_board", board);
+            SetField(menu, "_runner", runner);
+            SetField(menu, "_guide", guide);
+            SetField(menu, "_catalog", panel);
+            SetField(menu, "_placement", placement);
+            SetField(menu, "_camera", controller);
             SetField(menu, "_styleSheet", AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Tablero.uss"));
+
+            BuildMotor(board);
+        }
+
+        /// <summary>Motor de la carga apoyado en la mesa, a la derecha del tablero, con su cable de alimentación.</summary>
+        private static void BuildMotor(BoardSimulation board)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/Motor.fbx");
+            if (prefab == null) return;
+            var motor = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            motor.name = "Motor";
+            // El eje del modelo mira a -Z (frente de Blender): lo giramos para que apunte hacia la derecha.
+            motor.transform.SetPositionAndRotation(new Vector3(0.68f, TableTopY + 0.084f, 0.1f),
+                Quaternion.Euler(0f, -90f, 0f) * prefab.transform.rotation);
+            var visual = motor.AddComponent<MotorVisual>();
+            SetField(visual, "_board", board);
+
+            var cable = new GameObject("Motor Cable").AddComponent<LineRenderer>();
+            cable.sharedMaterial = Mat("Cable Jacket", new Color(0.12f, 0.12f, 0.13f), 0.3f);
+            cable.widthMultiplier = 0.012f;
+            cable.positionCount = 4;
+            cable.SetPositions(new[]
+            {
+                new Vector3(CabW * 0.5f - 0.04f, TableTopY + CabD, -0.36f),
+                new Vector3(CabW * 0.5f + 0.06f, TableTopY + 0.01f, -0.3f),
+                new Vector3(0.6f, TableTopY + 0.01f, 0.0f),
+                new Vector3(0.68f, TableTopY + 0.15f, 0.1f),
+            });
         }
 
         private static PanelSettings PanelSettingsAsset()
@@ -275,25 +311,31 @@ namespace Tablero.EditorTools
             return ps;
         }
 
-        private static HybridCameraController BuildPlayer()
+        private static TableCamera BuildCamera(Transform boardCenter, DinRail[] rails)
         {
-            var player = new GameObject("Player");
-            player.transform.position = new Vector3(0f, 0.9f, 0.5f);
-            var cc = player.AddComponent<CharacterController>();
-            cc.height = 1.8f;
-            cc.radius = 0.3f;
-            player.AddComponent<Tablero.Player.PlayerInput>();
-            var controller = player.AddComponent<HybridCameraController>();
-
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            camGo.transform.SetParent(player.transform, false);
-            camGo.transform.localPosition = new Vector3(0f, 0.75f, 0f);
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.02f;
-            cam.fieldOfView = 65f;
+            cam.fieldOfView = 40f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            var controller = camGo.AddComponent<TableCamera>();
             SetField(controller, "_camera", cam);
+            SetField(controller, "_board", boardCenter);
+
+            var so = new SerializedObject(controller);
+            so.FindProperty("_boardHalfSize").vector2Value = new Vector2(CabW * 0.5f, CabH * 0.5f);
+            var zones = so.FindProperty("_zones");
+            zones.arraySize = rails.Length;
+            string[] names = { "Riel superior", "Riel inferior", "Bornera" };
+            for (int i = 0; i < rails.Length; i++)
+            {
+                var z = zones.GetArrayElementAtIndex(i);
+                z.FindPropertyRelative("Name").stringValue = names[i];
+                z.FindPropertyRelative("Center").objectReferenceValue = rails[i].transform;
+                z.FindPropertyRelative("Span").floatValue = 0.42f;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
             return controller;
         }
 

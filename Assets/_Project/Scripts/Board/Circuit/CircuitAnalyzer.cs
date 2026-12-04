@@ -26,6 +26,10 @@ namespace Tablero.Board.Circuit
         public readonly List<(string terminal, float torque)> PowerTerminals = new List<(string, float)>();
         public readonly List<string> Warnings = new List<string>();
         public bool OutputHasEarth;
+        /// <summary>Variadores con orden de marcha y alimentación trifásica completa.</summary>
+        public readonly HashSet<string> DrivesRunning = new HashSet<string>();
+        /// <summary>Variadores con orden de marcha pero sin las 3 fases de entrada.</summary>
+        public readonly HashSet<string> DrivesUnpowered = new HashSet<string>();
     }
 
     /// <summary>
@@ -61,6 +65,12 @@ namespace Tablero.Board.Circuit
                 coils = next;
             }
             result.CoilsOn.UnionWith(coils);
+            foreach (var d in snap.Devices.Where(d => d.Kind == ComponentKind.FrequencyDrive))
+            {
+                var st = DriveStatus(g, d);
+                if (st == DriveState.Running) result.DrivesRunning.Add(d.Name);
+                else if (st == DriveState.NoInput) result.DrivesUnpowered.Add(d.Name);
+            }
 
             foreach (var d in snap.Devices.Where(d => d.Kind == ComponentKind.PilotLight))
             {
@@ -92,8 +102,8 @@ namespace Tablero.Board.Circuit
             }
 
             // Protección aguas arriba: el dispositivo que, abierto, deja la salida sin fases.
-            foreach (var d in snap.Devices.Where(d => d.On && (d.Kind == ComponentKind.CircuitBreaker
-                         || d.Kind == ComponentKind.MotorProtector || d.Kind == ComponentKind.ResidualDevice)))
+            foreach (var d in snap.Devices.Where(d => (d.On && (d.Kind == ComponentKind.CircuitBreaker
+                         || d.Kind == ComponentKind.MotorProtector || d.Kind == ComponentKind.ResidualDevice))))
             {
                 var cut = Build(snap, coils, d.Name, supply);
                 bool before = OutputLabels.Any(l => (g.SourcesOf(output.T(l)) & Source.Phases) != 0);
@@ -169,7 +179,29 @@ namespace Tablero.Board.Circuit
             {
                 if (supply.Top.Contains(l)) g.AddSource(supply.T(l), (Source)Enum.Parse(typeof(Source), l));
             }
+
+            // Variadores: no unen entrada y salida (es electrónica), sino que generan fases nuevas en U V W
+            // cuando tienen las 3 fases de entrada y orden de marcha.
+            foreach (var d in snap.Devices.Where(d => d.Kind == ComponentKind.FrequencyDrive && d.Name != openDevice))
+            {
+                if (DriveStatus(g, d) != DriveState.Running) continue;
+                g.AddSource(d.T("U"), Source.L1);
+                g.AddSource(d.T("V"), d.DriveReverse ? Source.L3 : Source.L2);
+                g.AddSource(d.T("W"), d.DriveReverse ? Source.L2 : Source.L3);
+            }
             return g;
+        }
+
+        private enum DriveState { Off, NoInput, Running }
+
+        private static DriveState DriveStatus(Graph g, DeviceState d)
+        {
+            if (d.DriveFault) return DriveState.Off;
+            bool command = d.DriveUsesTerminals ? g.Root(d.T("DI1")) == g.Root(d.T("COM")) : d.DriveKeypadRun;
+            if (!command) return DriveState.Off;
+            Source input = Source.None;
+            foreach (var l in new[] { "L1", "L2", "L3" }) input |= SinglePhase(g.SourcesOf(d.T(l)));
+            return input == Source.Phases ? DriveState.Running : DriveState.NoInput;
         }
 
         private static IEnumerable<(string, string)> InternalLinks(DeviceState d, bool coilOn)
@@ -185,8 +217,17 @@ namespace Tablero.Board.Circuit
                     if (coilOn) foreach (var p in Pairs(d).Where(p => p.Item1 != "A1")) yield return p;
                     break;
                 case ComponentKind.ThermalRelay:
+                    foreach (var p in Pairs(d))
+                    {
+                        if (p.Item1 == "95" && d.Tripped) continue; // contacto NC abierto por disparo
+                        yield return p;
+                    }
+                    break;
                 case ComponentKind.TerminalBlock:
                     foreach (var p in Pairs(d)) yield return p;
+                    break;
+                case ComponentKind.Selector:
+                    if (d.On) foreach (var p in Pairs(d)) yield return p;
                     break;
                 case ComponentKind.PushButton:
                     bool normallyOpen = d.Top.Length > 0 && d.Top[0] == "13";

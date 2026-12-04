@@ -142,7 +142,7 @@
 }
 
 #status {
-    right: 12px;
+    left: 12px;
     top: 12px;
     width: 420px;
     white-space: normal;
@@ -253,7 +253,7 @@
     align-self: flex-end;
 }
 
-#scenario-banner {
+#scenario-banner-unused {
     left: 50%;
     translate: -50% 0;
     top: 36px;
@@ -262,4 +262,296 @@
     -unity-text-align: middle-center;
     font-size: 12px;
     color: rgb(255, 210, 150);
+}
+
+
+/* ---------- Catálogo: filtro y piezas necesarias ---------- */
+#catalog-filter {
+    margin: 0 0 6px 0;
+}
+.tb-item--needed {
+    border-left-width: 3px;
+    border-left-color: rgb(255, 140, 40);
+}
+
+/* ---------- Menú por grupos ---------- */
+#menu-scroll {
+    max-height: 560px;
+}
+#menu-group {
+    margin-top: 10px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(255, 140, 40);
+    letter-spacing: 1px;
+}
+#menu-card {
+    width: 620px;
+}
+
+/* ---------- Guía ---------- */
+#guide {
+    right: 12px;
+    top: 12px;
+    width: 420px;
+    max-height: 62%;
+    padding: 12px;
+}
+#guide-header {
+    flex-direction: row;
+    align-items: center;
+}
+#guide-chip, #card-chip {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgb(255, 140, 40);
+    color: rgb(20, 20, 20);
+    -unity-font-style: bold;
+    margin-right: 8px;
+    align-self: flex-start;
+}
+#guide-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+    flex-shrink: 1;
+    white-space: normal;
+}
+#guide-bar {
+    height: 5px;
+    margin-top: 8px;
+    background-color: rgb(50, 52, 58);
+    border-radius: 3px;
+}
+#guide-bar-fill {
+    height: 100%;
+    background-color: rgb(80, 200, 110);
+    border-radius: 3px;
+}
+#guide-progress {
+    font-size: 11px;
+    color: rgb(160, 165, 175);
+    margin-top: 3px;
+}
+#guide-step {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: rgb(255, 210, 150);
+    white-space: normal;
+    margin-top: 6px;
+}
+#guide-explain {
+    font-size: 13px;
+    white-space: normal;
+    color: rgb(220, 224, 230);
+    margin-top: 4px;
+}
+#guide-error {
+    font-size: 13px;
+    white-space: normal;
+    color: rgb(255, 120, 100);
+    background-color: rgba(120, 20, 10, 0.35);
+    border-radius: 4px;
+    padding: 6px;
+    margin-top: 6px;
+}
+#guide-hint {
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(170, 220, 255);
+    background-color: rgba(20, 60, 100, 0.35);
+    border-radius: 4px;
+    padding: 6px;
+    margin-top: 6px;
+}
+#guide-buttons {
+    flex-direction: row;
+    margin-top: 8px;
+}
+.guide-button {
+    flex-grow: 1;
+    margin: 0 2px;
+    font-size: 12px;
+}
+#guide-list {
+    margin-top: 8px;
+    max-height: 220px;
+}
+.guide-list-item {
+    font-size: 12px;
+    color: rgb(150, 155, 165);
+    white-space: normal;
+}
+.guide-list-item--done {
+    color: rgb(110, 190, 120);
+}
+.guide-list-item--current {
+    color: rgb(255, 210, 150);
+    -unity-font-style: bold;
+}
+
+/* ---------- Tarjetas (problema / resumen) ---------- */
+#guide-modal {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: rgba(8, 9, 12, 0.65);
+    align-items: center;
+    justify-content: center;
+}
+#guide-card {
+    position: relative;
+    width: 640px;
+    max-height: 85%;
+    padding: 20px;
+}
+#card-title {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 140, 40);
+    white-space: normal;
+    margin-top: 6px;
+}
+#card-subtitle {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(235, 235, 235);
+    margin-top: 12px;
+}
+#card-text {
+    font-size: 14px;
+    white-space: normal;
+    color: rgb(220, 224, 230);
+    margin-top: 8px;
+}
+.card-concept {
+    margin-top: 6px;
+    padding: 6px 8px;
+    background-color: rgb(40, 42, 48);
+    border-radius: 4px;
+}
+#concept-term {
+    -unity-font-style: bold;
+    color: rgb(255, 210, 150);
+    font-size: 13px;
+}
+#concept-text {
+    white-space: normal;
+    font-size: 12px;
+    color: rgb(200, 205, 215);
+}
+#card-buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+.card-button {
+    font-size: 14px;
+    padding: 6px 14px;
+    margin-left: 6px;
+}
+.card-button--primary {
+    background-color: rgb(255, 140, 40);
+    color: rgb(20, 20, 20);
+    -unity-font-style: bold;
+}
+
+/* ---------- Configuración de piezas ---------- */
+#config {
+    left: 50%;
+    translate: -50% 0;
+    bottom: 64px;
+    width: 520px;
+    max-height: 60%;
+    padding: 12px;
+}
+#config-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+#config-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(255, 140, 40);
+}
+#config-display {
+    margin-top: 6px;
+    padding: 6px 10px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    background-color: rgb(30, 70, 40);
+    color: rgb(170, 255, 180);
+    border-radius: 4px;
+    -unity-text-align: middle-center;
+}
+#config-status {
+    font-size: 12px;
+    color: rgb(255, 150, 120);
+    white-space: normal;
+}
+#config-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+.config-action {
+    font-size: 13px;
+    margin: 2px;
+}
+#config-scroll {
+    margin-top: 6px;
+}
+.config-row {
+    padding: 6px 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+.config-row-top {
+    flex-direction: row;
+    align-items: center;
+}
+#config-code {
+    min-width: 42px;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(20, 20, 20);
+    background-color: rgb(120, 180, 255);
+    border-radius: 3px;
+    -unity-text-align: middle-center;
+    margin-right: 8px;
+}
+#config-name {
+    flex-grow: 1;
+    font-size: 13px;
+    color: rgb(230, 230, 230);
+}
+.config-input {
+    width: 90px;
+}
+.config-input .unity-base-text-field__input, .config-input .unity-base-popup-field__input {
+    background-color: rgb(40, 42, 48);
+    color: rgb(235, 235, 235);
+}
+.config-step {
+    width: 24px;
+    margin: 0 2px;
+}
+#config-unit {
+    min-width: 26px;
+    font-size: 12px;
+    color: rgb(170, 175, 185);
+}
+#config-help {
+    font-size: 11px;
+    white-space: normal;
+    color: rgb(160, 165, 175);
+    margin-top: 2px;
+}
+#wire-popup-advice {
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(170, 220, 255);
+    margin-bottom: 6px;
+    max-width: 360px;
 }

@@ -16,6 +16,8 @@ namespace Tablero.Board
         EmergencyStop,    // parada de emergencia
         SupplyTerminals,  // bornera de alimentación (fija): L1 L2 L3 N PE
         LoadOutput,       // bornera de salida a la carga/motor (fija): U V W PE
+        Selector,         // selector de 2 posiciones (contacto 13-14 cerrado en ON)
+        FrequencyDrive,   // variador de frecuencia: L1 L2 L3 → U V W, comando DI1-COM
     }
 
     /// <summary>Datos de catálogo de una pieza montable en riel DIN (datos reales aproximados).</summary>

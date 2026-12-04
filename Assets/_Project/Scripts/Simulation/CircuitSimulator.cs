@@ -139,7 +139,7 @@ namespace Tablero.Simulation
             {
                 return 0.0;
             }
-            return ElectricalMath.LoadCurrent(p.PowerKw, p.PowerFactor, p.Efficiency);
+            return ElectricalMath.LoadCurrent(p.PowerKw, p.PowerFactor, p.Efficiency) * p.LoadFactor;
         }
 
         private SimulationResult Evaluate(double flowing)

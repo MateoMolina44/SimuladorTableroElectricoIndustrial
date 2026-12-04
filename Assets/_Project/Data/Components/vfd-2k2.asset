@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: vfd-2k2
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: vfd-2k2
+  _displayName: Variador de frecuencia 2,2 kW
+  _kind: 12
+  _description: "Variador trif\xE1sico 380 V, 2,2 kW / 5,5 A. Red en L1 L2 L3, motor
+    en U V W, orden de marcha DI1\u2013COM. Se configura con par\xE1metros P01\u2026P20."
+  _price: 220
+  _widthMm: 72
+  _heightMm: 140
+  _depthMm: 120
+  _poles: 3
+  _nominalCurrentA: 5.5
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 3
+  _bottomTerminals: 5
+  _topLabels:
+  - L1
+  - L2
+  - L3
+  _bottomLabels:
+  - U
+  - V
+  - W
+  - DI1
+  - COM
+  _model: {fileID: 919132149155446097, guid: 8f621d6859b47ec40be31d9a52252600, type: 3}
+  _bodyColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}
+  _accentColor: {r: 0.3, g: 0.55, b: 0.9, a: 1}
