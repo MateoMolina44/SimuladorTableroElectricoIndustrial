@@ -22,6 +22,38 @@ namespace Tablero.Board
         public bool IsMounted => Rail != null;
         public IReadOnlyList<Terminal> Terminals => _terminals;
 
+        /// <summary>Pieza fija del tablero (alimentación/salida): no se puede mover ni borrar.</summary>
+        public bool IsFixed { get; set; }
+        /// <summary>Palanca de interruptores (termomagnético, diferencial, guardamotor). Empiezan en ON.</summary>
+        public bool IsOn { get; private set; } = true;
+        /// <summary>Pulsador presionado / parada de emergencia enclavada.</summary>
+        public bool IsPressed { get; set; }
+
+        public event Action<DinMountable> StateChanged;
+
+        public bool IsSwitch => _definition != null && (_definition.Kind == ComponentKind.CircuitBreaker
+            || _definition.Kind == ComponentKind.ResidualDevice || _definition.Kind == ComponentKind.MotorProtector);
+
+        public void SetOn(bool on)
+        {
+            if (IsOn == on) return;
+            IsOn = on;
+            var lever = transform.Find("Lever");
+            if (lever != null)
+            {
+                var p = lever.localPosition;
+                p.y = Mathf.Abs(p.y) * (on ? 1f : -1f);
+                lever.localPosition = p;
+            }
+            StateChanged?.Invoke(this);
+        }
+
+        public Terminal FindTerminal(string label)
+        {
+            foreach (var t in _terminals) if (t.Label == label) return t;
+            return null;
+        }
+
         /// <summary>Se dispara al montar (rail) o desmontar (null).</summary>
         public static event Action<DinMountable> MountChanged;
 

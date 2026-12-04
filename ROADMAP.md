@@ -14,7 +14,7 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 - [x] Catálogo (18 piezas, menú Tablero → Generar catálogo) + arrastrar pieza y encastre al riel DIN sin superposición
 - [x] Destornillador: mantener clic sube torque (0,9 N·m/s), Shift+clic afloja, color y lectura por borne
 - [x] Cableado clic borne→borne, popup de sección/función-color/pelado; largo según recorrido; máx. 2 cables por borne
-- [ ] `BoardState` → grafo de circuito → validación (fases, tierra, cortos)
+- [x] Grafo de circuito (CircuitAnalyzer): cortos, falla a tierra, fases invertidas, bobinas con auto-retenido, protección aguas arriba, sección mínima; energizar y operar palancas/pulsadores
 
 ## Domingo 06 — UI, feedback, datos
 - [ ] Panel UI Toolkit: 8 parámetros + lecturas en vivo

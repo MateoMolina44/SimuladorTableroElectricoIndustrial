@@ -39,11 +39,11 @@ namespace Tablero.EditorTools
                 "Interruptor diferencial: dispara si la corriente de fuga a tierra supera 30 mA.", 85,
                 72, 85, 70, 4, 40, TripCurve.C, new[] { "1", "3", "5", "N" }, new[] { "2", "4", "6", "N" }, White, new Color(0.95f, 0.75f, 0.1f)));
             list.Add(Def("km-9", "Contactor 9A bobina 220V", ComponentKind.Contactor,
-                "Contactor tripolar AC-3 9 A (4 kW a 380 V). Bobina A1–A2.", 40,
-                45, 74, 80, 3, 9, TripCurve.C, new[] { "A1", "1", "3", "5" }, new[] { "A2", "2", "4", "6" }, Grey, new Color(0.2f, 0.65f, 0.3f)));
+                "Contactor tripolar AC-3 9 A (4 kW a 380 V). Bobina A1–A2, auxiliar NA 13–14.", 40,
+                45, 74, 80, 3, 9, TripCurve.C, new[] { "A1", "1", "3", "5", "13" }, new[] { "A2", "2", "4", "6", "14" }, Grey, new Color(0.2f, 0.65f, 0.3f)));
             list.Add(Def("km-18", "Contactor 18A bobina 220V", ComponentKind.Contactor,
-                "Contactor tripolar AC-3 18 A (7,5 kW a 380 V). Bobina A1–A2.", 55,
-                45, 80, 85, 3, 18, TripCurve.C, new[] { "A1", "1", "3", "5" }, new[] { "A2", "2", "4", "6" }, Grey, new Color(0.2f, 0.65f, 0.3f)));
+                "Contactor tripolar AC-3 18 A (7,5 kW a 380 V). Bobina A1–A2, auxiliar NA 13–14.", 55,
+                45, 80, 85, 3, 18, TripCurve.C, new[] { "A1", "1", "3", "5", "13" }, new[] { "A2", "2", "4", "6", "14" }, Grey, new Color(0.2f, 0.65f, 0.3f)));
             list.Add(Def("f-7-10", "Relé térmico 7–10 A", ComponentKind.ThermalRelay,
                 "Protección de sobrecarga del motor. Contacto auxiliar NC 95–96.", 38,
                 45, 70, 75, 3, 10, TripCurve.C, new[] { "1", "3", "5", "95" }, new[] { "2", "4", "6", "96" }, Grey, new Color(0.8f, 0.35f, 0.1f)));
@@ -74,6 +74,20 @@ namespace Tablero.EditorTools
 
             AssetDatabase.SaveAssets();
             return list;
+        }
+
+        /// <summary>Borneras fijas del tablero (no aparecen en el catálogo).</summary>
+        public static (ComponentDefinition supply, ComponentDefinition output) BuildFixed()
+        {
+            Directory.CreateDirectory(Folder);
+            var supply = Def("xs-supply", "Bornera de alimentación 3×380 V + N + PE", ComponentKind.SupplyTerminals,
+                "Entrada de la red trifásica 380 V / 50 Hz.", 0, 40, 50, 45, 5, 63, TripCurve.C,
+                new[] { "L1", "L2", "L3", "N", "PE" }, new string[0], new Color(0.2f, 0.2f, 0.22f), new Color(0.9f, 0.15f, 0.1f));
+            var output = Def("xm-output", "Bornera de salida a la carga", ComponentKind.LoadOutput,
+                "Salida hacia el motor / carga a través del alimentador (largo L).", 0, 32, 50, 45, 4, 63, TripCurve.C,
+                new[] { "U", "V", "W", "PE" }, new string[0], new Color(0.2f, 0.2f, 0.22f), new Color(0.2f, 0.5f, 0.9f));
+            AssetDatabase.SaveAssets();
+            return (supply, output);
         }
 
         private static ComponentDefinition Def(string id, string name, ComponentKind kind, string description, float price,

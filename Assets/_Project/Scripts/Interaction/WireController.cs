@@ -20,6 +20,7 @@ namespace Tablero.Interaction
         [SerializeField] private UIDocument _ui;
         [SerializeField] private Material _wireMaterial;
         [SerializeField] private Transform _wiresRoot;
+        [SerializeField] private BoardSimulation _board;
 
         private State _state;
         private Terminal _first;
@@ -62,7 +63,7 @@ namespace Tablero.Interaction
         {
             var mouse = Mouse.current;
             if (mouse == null) return;
-            if (!_tools.IsActive(ToolKind.Wire))
+            if (!_tools.IsActive(ToolKind.Wire) || (_board != null && _board.Energized))
             {
                 if (_state != State.Idle) Cancel();
                 Hovered = null;

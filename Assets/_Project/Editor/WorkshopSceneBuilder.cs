@@ -226,7 +226,17 @@ namespace Tablero.EditorTools
             SetField(wires, "_wireMaterial", Mat("Wire Insulation", Color.white, 0.45f));
             SetField(wires, "_wiresRoot", wiresRoot);
 
+            var (supplyDef, outputDef) = CatalogAssetBuilder.BuildFixed();
+            var board = systems.AddComponent<BoardSimulation>();
+            SetField(board, "_factory", factory);
+            SetField(board, "_terminalRail", rails[2]);
+            SetField(board, "_supplyDefinition", supplyDef);
+            SetField(board, "_outputDefinition", outputDef);
+            SetField(placement, "_board", board);
+            SetField(wires, "_board", board);
+
             var panel = uiGo.AddComponent<CatalogPanel>();
+            SetField(panel, "_board", board);
             SetField(panel, "_screwdriver", screwdriver);
             SetField(panel, "_factory", factory);
             SetField(panel, "_placement", placement);

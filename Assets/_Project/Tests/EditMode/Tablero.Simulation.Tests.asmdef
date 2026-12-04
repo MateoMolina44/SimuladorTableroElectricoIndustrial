@@ -3,6 +3,7 @@
     "rootNamespace": "Tablero.Simulation.Tests",
     "references": [
         "Tablero.Simulation",
+        "Tablero.Board",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

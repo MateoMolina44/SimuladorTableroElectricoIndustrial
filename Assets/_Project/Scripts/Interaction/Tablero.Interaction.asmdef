@@ -1,7 +1,7 @@
 {
     "name": "Tablero.Interaction",
     "rootNamespace": "Tablero.Interaction",
-    "references": ["Tablero.Board", "Tablero.Player", "Unity.InputSystem"],
+    "references": ["Tablero.Board", "Tablero.Player", "Tablero.Simulation", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

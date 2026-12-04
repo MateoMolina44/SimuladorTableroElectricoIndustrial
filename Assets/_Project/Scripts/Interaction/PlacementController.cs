@@ -23,7 +23,10 @@ namespace Tablero.Interaction
         [SerializeField] private float _railCaptureDistance = 0.06f;
         [SerializeField] private float _freeCarryDistance = 0.45f;
 
+        [SerializeField] private BoardSimulation _board;
+
         private DinMountable _carried;
+        private DinMountable _heldButton;
         private bool _carriedFromCatalog;
         private bool _pressStartedInScene;
         private DinRail _targetRail;
@@ -33,10 +36,13 @@ namespace Tablero.Interaction
 
         public event Action<DinMountable> Placed;
         public event Action<DinMountable> Removed;
+        /// <summary>Se operó un aparato con el tablero energizado (palanca, pulsador, parada).</summary>
+        public event Action<DinMountable> Operated;
 
         /// <summary>Empieza a arrastrar una pieza nueva del catálogo.</summary>
         public void BeginCarry(ComponentDefinition definition)
         {
+            if (_board != null && _board.Energized) return;
             if (_carried != null) Discard();
             _carried = _factory.Create(definition);
             _carriedFromCatalog = true;
@@ -70,21 +76,64 @@ namespace Tablero.Interaction
                 return;
             }
 
-            if (overUi) return;
+            if (overUi)
+            {
+                ReleaseHeldButton();
+                return;
+            }
 
-            if (mouse.leftButton.wasPressedThisFrame && TryPick(ray, out DinMountable picked))
+            if (_board != null && _board.Energized)
+            {
+                OperateEnergized(ray, mouse);
+                return;
+            }
+
+            if (mouse.leftButton.wasPressedThisFrame && TryPick(ray, out DinMountable picked) && !picked.IsFixed)
             {
                 picked.Unmount();
                 picked.SetCollidersEnabled(false);
                 _carried = picked;
                 _carriedFromCatalog = false;
             }
-            else if (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame && TryPick(ray, out DinMountable del))
+            else if (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame
+                     && TryPick(ray, out DinMountable del) && !del.IsFixed)
             {
                 del.Unmount();
                 Removed?.Invoke(del);
                 Destroy(del.gameObject);
             }
+        }
+
+        /// <summary>
+        /// Con el tablero energizado no se mueven piezas: el clic opera los aparatos.
+        /// Palancas: alterna ON/OFF. Pulsadores: presionado mientras se mantiene. Parada de emergencia: enclava/desenclava.
+        /// </summary>
+        private void OperateEnergized(Ray ray, Mouse mouse)
+        {
+            if (mouse.leftButton.wasReleasedThisFrame) ReleaseHeldButton();
+            if (!mouse.leftButton.wasPressedThisFrame || !TryPick(ray, out DinMountable piece)) return;
+
+            switch (piece.Definition.Kind)
+            {
+                case ComponentKind.PushButton:
+                    piece.IsPressed = true;
+                    _heldButton = piece;
+                    break;
+                case ComponentKind.EmergencyStop:
+                    piece.IsPressed = !piece.IsPressed;
+                    break;
+                default:
+                    if (piece.IsSwitch) piece.SetOn(!piece.IsOn);
+                    break;
+            }
+            Operated?.Invoke(piece);
+        }
+
+        private void ReleaseHeldButton()
+        {
+            if (_heldButton == null) return;
+            _heldButton.IsPressed = false;
+            _heldButton = null;
         }
 
         private void UpdateCarry(Ray ray)

@@ -117,6 +117,8 @@ namespace Tablero.Board
                 case ComponentKind.TerminalBlock: prefix = "X"; break;
                 case ComponentKind.PilotLight: prefix = "H"; break;
                 case ComponentKind.PushButton: prefix = "S"; break;
+                case ComponentKind.SupplyTerminals: prefix = "XS"; break;
+                case ComponentKind.LoadOutput: prefix = "XM"; break;
                 default: prefix = "SE"; break;
             }
             _designationCounters.TryGetValue(prefix, out int n);

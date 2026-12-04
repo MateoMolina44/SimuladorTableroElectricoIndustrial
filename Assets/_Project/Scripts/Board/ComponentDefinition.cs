@@ -14,6 +14,8 @@ namespace Tablero.Board
         PilotLight,       // luz piloto
         PushButton,       // pulsador
         EmergencyStop,    // parada de emergencia
+        SupplyTerminals,  // bornera de alimentación (fija): L1 L2 L3 N PE
+        LoadOutput,       // bornera de salida a la carga/motor (fija): U V W PE
     }
 
     /// <summary>Datos de catálogo de una pieza montable en riel DIN (datos reales aproximados).</summary>
