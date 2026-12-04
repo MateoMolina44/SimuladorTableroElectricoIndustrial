@@ -78,7 +78,7 @@ namespace Tablero.Board
         {
             var model = Instantiate(def.Model, root.transform, false);
             model.name = "Model";
-            model.transform.localRotation = ModelRotation;
+            model.transform.localRotation = ModelRotation * def.Model.transform.localRotation; // conserva la corrección de ejes del FBX
 
             var counters = new Dictionary<TerminalSide, int>();
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
