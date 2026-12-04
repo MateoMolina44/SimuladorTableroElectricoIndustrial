@@ -17,8 +17,8 @@ MonoBehaviour:
   _kind: 7
   _description: "Pulsador rojo normal cerrado 11\u201312."
   _price: 8
-  _widthMm: 18
-  _heightMm: 85
+  _widthMm: 30
+  _heightMm: 50
   _depthMm: 60
   _poles: 1
   _nominalCurrentA: 0
@@ -30,5 +30,6 @@ MonoBehaviour:
   - 11
   _bottomLabels:
   - 12
+  _model: {fileID: 919132149155446097, guid: b9de073479826804184d67da53df2b1c, type: 3}
   _bodyColor: {r: 0.93, g: 0.93, b: 0.92, a: 1}
   _accentColor: {r: 0.85, g: 0.15, b: 0.1, a: 1}

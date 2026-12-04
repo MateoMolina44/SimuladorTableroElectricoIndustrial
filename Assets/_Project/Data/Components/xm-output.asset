@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: xm-output
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: xm-output
+  _displayName: Bornera de salida a la carga
+  _kind: 10
+  _description: "Salida hacia el motor / carga a trav\xE9s del alimentador (largo
+    L)."
+  _price: 0
+  _widthMm: 32
+  _heightMm: 50
+  _depthMm: 45
+  _poles: 4
+  _nominalCurrentA: 63
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 4
+  _bottomTerminals: 0
+  _topLabels:
+  - U
+  - V
+  - W
+  - PE
+  _bottomLabels: []
+  _model: {fileID: 919132149155446097, guid: a0fe1670032ebe943a8db299e10f3b6f, type: 3}
+  _bodyColor: {r: 0.2, g: 0.2, b: 0.22, a: 1}
+  _accentColor: {r: 0.2, g: 0.5, b: 0.9, a: 1}

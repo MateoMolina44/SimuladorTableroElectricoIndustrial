@@ -34,5 +34,6 @@ MonoBehaviour:
   - 2
   - 4
   - 6
+  _model: {fileID: 919132149155446097, guid: f097f6b02cd49fe4a96798fcf4fc152c, type: 3}
   _bodyColor: {r: 0.93, g: 0.93, b: 0.92, a: 1}
   _accentColor: {r: 0.15, g: 0.35, b: 0.75, a: 1}

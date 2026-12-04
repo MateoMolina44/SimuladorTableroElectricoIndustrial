@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cd8b9e7b2793074288335b5f5626b9e, type: 3}
+  m_Name: xs-supply
+  m_EditorClassIdentifier: Tablero.Board::Tablero.Board.ComponentDefinition
+  _id: xs-supply
+  _displayName: "Bornera de alimentaci\xF3n 3\xD7380 V + N + PE"
+  _kind: 9
+  _description: "Entrada de la red trif\xE1sica 380 V / 50 Hz."
+  _price: 0
+  _widthMm: 40
+  _heightMm: 50
+  _depthMm: 45
+  _poles: 5
+  _nominalCurrentA: 63
+  _curve: 1
+  _residualSensitivityA: 0.03
+  _topTerminals: 5
+  _bottomTerminals: 0
+  _topLabels:
+  - L1
+  - L2
+  - L3
+  - N
+  - PE
+  _bottomLabels: []
+  _model: {fileID: 919132149155446097, guid: cf9c68b16f0c0b946a304f4955a0df83, type: 3}
+  _bodyColor: {r: 0.2, g: 0.2, b: 0.22, a: 1}
+  _accentColor: {r: 0.9, g: 0.15, b: 0.1, a: 1}

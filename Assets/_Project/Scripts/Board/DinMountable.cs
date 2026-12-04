@@ -38,7 +38,7 @@ namespace Tablero.Board
         {
             if (IsOn == on) return;
             IsOn = on;
-            var lever = transform.Find("Lever");
+            var lever = FindDeep(transform, "Lever");
             if (lever != null)
             {
                 var p = lever.localPosition;
@@ -46,6 +46,17 @@ namespace Tablero.Board
                 lever.localPosition = p;
             }
             StateChanged?.Invoke(this);
+        }
+
+        public static Transform FindDeep(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == name) return child;
+                var found = FindDeep(child, name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         public Terminal FindTerminal(string label)

@@ -17,8 +17,8 @@ MonoBehaviour:
   _kind: 7
   _description: "Pulsador verde normal abierto 13\u201314."
   _price: 8
-  _widthMm: 18
-  _heightMm: 85
+  _widthMm: 30
+  _heightMm: 50
   _depthMm: 60
   _poles: 1
   _nominalCurrentA: 0
@@ -30,5 +30,6 @@ MonoBehaviour:
   - 13
   _bottomLabels:
   - 14
+  _model: {fileID: 919132149155446097, guid: 48819b30aae7f4547b429d0d81d6114b, type: 3}
   _bodyColor: {r: 0.93, g: 0.93, b: 0.92, a: 1}
   _accentColor: {r: 0.2, g: 0.75, b: 0.3, a: 1}

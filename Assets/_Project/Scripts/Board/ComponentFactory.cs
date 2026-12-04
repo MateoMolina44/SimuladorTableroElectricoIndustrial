@@ -27,6 +27,13 @@ namespace Tablero.Board
             root.transform.SetParent(_devicesRoot, false);
             var mountable = root.AddComponent<DinMountable>();
 
+            if (def.Model != null)
+            {
+                BuildFromModel(mountable, root, def);
+                mountable.Initialize(def);
+                return mountable;
+            }
+
             float w = def.WidthM, h = def.HeightM, d = def.DepthM;
             float frontZ = -d * 0.5f;
 
@@ -62,6 +69,47 @@ namespace Tablero.Board
             mountable.Initialize(def);
             return mountable;
         }
+
+        /// <summary>
+        /// Instancia el FBX de Blender. Convenciones: "Terminal_T_x"/"Terminal_B_x" = bornes, "Accent" = franja
+        /// que se tiñe con el color de la definición. El modelo mira a -Z local (frente), igual que el placeholder.
+        /// </summary>
+        private void BuildFromModel(DinMountable owner, GameObject root, ComponentDefinition def)
+        {
+            var model = Instantiate(def.Model, root.transform, false);
+            model.name = "Model";
+            model.transform.localRotation = ModelRotation;
+
+            var counters = new Dictionary<TerminalSide, int>();
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Accent" && t.TryGetComponent(out MeshRenderer accent))
+                {
+                    var block = new MaterialPropertyBlock();
+                    block.SetColor(BaseColorId, def.AccentColor);
+                    accent.SetPropertyBlock(block);
+                }
+                if (!t.name.StartsWith("Terminal_")) continue;
+
+                var parts = t.name.Split('_');
+                if (parts.Length < 3) continue;
+                var side = parts[1] == "T" ? TerminalSide.Top : TerminalSide.Bottom;
+                string label = string.Join("_", parts, 2, parts.Length - 2);
+                counters.TryGetValue(side, out int index);
+                counters[side] = index + 1;
+
+                var pick = t.gameObject.AddComponent<SphereCollider>();
+                pick.radius = 0.005f / Mathf.Max(0.0001f, t.lossyScale.x);
+                t.gameObject.AddComponent<TintIgnore>();
+                t.gameObject.AddComponent<Terminal>().Setup(owner, label, side, index);
+            }
+
+            var box = root.AddComponent<BoxCollider>();
+            box.size = new Vector3(def.WidthM, def.HeightM, def.DepthM);
+        }
+
+        /// <summary>Corrección de ejes FBX (Blender: frente -Y, arriba Z) → pieza (frente -Z, arriba Y).</summary>
+        public static Quaternion ModelRotation = Quaternion.Euler(0f, 180f, 0f);
 
         private void BuildTerminals(DinMountable owner, Transform parent, int count, float width, float y, float frontZ,
             TerminalSide side, ComponentDefinition def)

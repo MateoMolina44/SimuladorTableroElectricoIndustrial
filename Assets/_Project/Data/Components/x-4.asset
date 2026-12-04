@@ -30,5 +30,6 @@ MonoBehaviour:
   - 1
   _bottomLabels:
   - 2
+  _model: {fileID: 919132149155446097, guid: 496a3f91309ca1341b2405c5f5022717, type: 3}
   _bodyColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}
   _accentColor: {r: 0.55, g: 0.57, b: 0.6, a: 1}

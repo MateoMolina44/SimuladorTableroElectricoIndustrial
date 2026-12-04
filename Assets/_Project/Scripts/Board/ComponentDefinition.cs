@@ -46,6 +46,8 @@ namespace Tablero.Board
         [SerializeField] private string[] _bottomLabels = { "2", "4", "6" };
 
         [Header("Visual")]
+        [Tooltip("Modelo FBX exportado de Blender (BlenderModels/). Si es null se usa un placeholder.")]
+        [SerializeField] private GameObject _model;
         [SerializeField] private Color _bodyColor = new Color(0.93f, 0.93f, 0.92f);
         [SerializeField] private Color _accentColor = new Color(0.15f, 0.35f, 0.75f);
 
@@ -65,6 +67,7 @@ namespace Tablero.Board
         public int BottomTerminals => _bottomTerminals;
         public Color BodyColor => _bodyColor;
         public Color AccentColor => _accentColor;
+        public GameObject Model => _model;
 
         public string TopLabel(int i) => i < _topLabels.Length ? _topLabels[i] : $"T{i + 1}";
         public string BottomLabel(int i) => i < _bottomLabels.Length ? _bottomLabels[i] : $"B{i + 1}";
@@ -82,6 +85,8 @@ namespace Tablero.Board
             _topTerminals = top.Length; _bottomTerminals = bottom.Length;
             _bodyColor = body; _accentColor = accent;
         }
+
+        public void EditorSetModel(GameObject model) => _model = model;
 #endif
     }
 }

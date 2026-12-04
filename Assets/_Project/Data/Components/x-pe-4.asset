@@ -30,5 +30,6 @@ MonoBehaviour:
   - PE
   _bottomLabels:
   - PE
+  _model: {fileID: 919132149155446097, guid: d376a04048b650c438d2dbfc55f4a195, type: 3}
   _bodyColor: {r: 0.3, g: 0.65, b: 0.2, a: 1}
   _accentColor: {r: 0.95, g: 0.85, b: 0.1, a: 1}

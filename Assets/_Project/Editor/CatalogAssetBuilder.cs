@@ -58,19 +58,19 @@ namespace Tablero.EditorTools
                 6.2f, 45, 45, 1, 32, TripCurve.C, new[] { "PE" }, new[] { "PE" }, new Color(0.3f, 0.65f, 0.2f), new Color(0.95f, 0.85f, 0.1f)));
             list.Add(Def("h-green", "Luz piloto verde", ComponentKind.PilotLight,
                 "Señalización de marcha, 220 V.", 9,
-                18, 85, 60, 1, 0, TripCurve.C, new[] { "X1" }, new[] { "X2" }, White, new Color(0.2f, 0.85f, 0.3f)));
+                30, 50, 55, 1, 0, TripCurve.C, new[] { "X1" }, new[] { "X2" }, White, new Color(0.2f, 0.85f, 0.3f)));
             list.Add(Def("h-red", "Luz piloto roja", ComponentKind.PilotLight,
                 "Señalización de falla/disparo, 220 V.", 9,
-                18, 85, 60, 1, 0, TripCurve.C, new[] { "X1" }, new[] { "X2" }, White, new Color(0.9f, 0.15f, 0.1f)));
+                30, 50, 55, 1, 0, TripCurve.C, new[] { "X1" }, new[] { "X2" }, White, new Color(0.9f, 0.15f, 0.1f)));
             list.Add(Def("s-start", "Pulsador marcha (NA)", ComponentKind.PushButton,
                 "Pulsador verde normal abierto 13–14.", 8,
-                18, 85, 60, 1, 0, TripCurve.C, new[] { "13" }, new[] { "14" }, White, new Color(0.2f, 0.75f, 0.3f)));
+                30, 50, 60, 1, 0, TripCurve.C, new[] { "13" }, new[] { "14" }, White, new Color(0.2f, 0.75f, 0.3f)));
             list.Add(Def("s-stop", "Pulsador parada (NC)", ComponentKind.PushButton,
                 "Pulsador rojo normal cerrado 11–12.", 8,
-                18, 85, 60, 1, 0, TripCurve.C, new[] { "11" }, new[] { "12" }, White, new Color(0.85f, 0.15f, 0.1f)));
+                30, 50, 60, 1, 0, TripCurve.C, new[] { "11" }, new[] { "12" }, White, new Color(0.85f, 0.15f, 0.1f)));
             list.Add(Def("se-estop", "Parada de emergencia", ComponentKind.EmergencyStop,
                 "Hongo rojo con retención, contacto NC 11–12.", 25,
-                36, 85, 70, 1, 0, TripCurve.C, new[] { "11" }, new[] { "12" }, new Color(0.95f, 0.8f, 0.1f), new Color(0.85f, 0.1f, 0.1f)));
+                40, 50, 70, 1, 0, TripCurve.C, new[] { "11" }, new[] { "12" }, new Color(0.95f, 0.8f, 0.1f), new Color(0.85f, 0.1f, 0.1f)));
 
             AssetDatabase.SaveAssets();
             return list;
@@ -90,6 +90,32 @@ namespace Tablero.EditorTools
             return (supply, output);
         }
 
+        private const string ModelsFolder = "Assets/_Project/Art/Models";
+
+        /// <summary>Modelo FBX (BlenderModels/) que corresponde a cada id del catálogo.</summary>
+        private static string ModelFor(string id)
+        {
+            if (id.StartsWith("mcb-1p")) return "MCB_1P";
+            if (id.StartsWith("mcb-3p")) return "MCB_3P";
+            if (id.StartsWith("rcd")) return "RCD_4P";
+            if (id.StartsWith("km-")) return "Contactor";
+            if (id.StartsWith("f-")) return "ThermalRelay";
+            if (id.StartsWith("qm-")) return "MotorProtector";
+            switch (id)
+            {
+                case "x-4": return "TerminalBlock";
+                case "x-pe-4": return "TerminalBlock_PE";
+                case "h-green": return "PilotLight_Green";
+                case "h-red": return "PilotLight_Red";
+                case "s-start": return "PushButton_Start";
+                case "s-stop": return "PushButton_Stop";
+                case "se-estop": return "EmergencyStop";
+                case "xs-supply": return "SupplyStrip";
+                case "xm-output": return "OutputStrip";
+                default: return null;
+            }
+        }
+
         private static ComponentDefinition Def(string id, string name, ComponentKind kind, string description, float price,
             float w, float h, float d, int poles, float nominalA, TripCurve curve, string[] top, string[] bottom, Color body, Color accent)
         {
@@ -101,6 +127,8 @@ namespace Tablero.EditorTools
                 AssetDatabase.CreateAsset(def, path);
             }
             def.EditorSetup(id, name, kind, description, price, w, h, d, poles, nominalA, curve, top, bottom, body, accent);
+            string model = ModelFor(id);
+            def.EditorSetModel(model != null ? AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelsFolder}/{model}.fbx") : null);
             EditorUtility.SetDirty(def);
             return def;
         }

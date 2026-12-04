@@ -17,9 +17,9 @@ MonoBehaviour:
   _kind: 6
   _description: "Se\xF1alizaci\xF3n de falla/disparo, 220 V."
   _price: 9
-  _widthMm: 18
-  _heightMm: 85
-  _depthMm: 60
+  _widthMm: 30
+  _heightMm: 50
+  _depthMm: 55
   _poles: 1
   _nominalCurrentA: 0
   _curve: 1
@@ -30,5 +30,6 @@ MonoBehaviour:
   - X1
   _bottomLabels:
   - X2
+  _model: {fileID: 919132149155446097, guid: b2de360ab3f170f4a80062664482306c, type: 3}
   _bodyColor: {r: 0.93, g: 0.93, b: 0.92, a: 1}
   _accentColor: {r: 0.9, g: 0.15, b: 0.1, a: 1}
