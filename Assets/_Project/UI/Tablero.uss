@@ -95,3 +95,28 @@
 #focus-prompt {
     top: 55%;
 }
+
+#torque-tip {
+    padding: 6px 8px;
+    min-width: 170px;
+}
+
+#torque-bar {
+    height: 6px;
+    margin-top: 4px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+}
+
+#torque-fill {
+    height: 100%;
+    border-radius: 3px;
+}
+
+#torque-good {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background-color: rgba(255, 255, 255, 0.7);
+}

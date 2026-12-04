@@ -15,6 +15,7 @@ namespace Tablero.Interaction
         [SerializeField] private ComponentFactory _factory;
         [SerializeField] private PlacementController _placement;
         [SerializeField] private ToolSelector _tools;
+        [SerializeField] private ScrewdriverController _screwdriver;
         [SerializeField] private StyleSheet _styleSheet;
 
         private UIDocument _document;
@@ -22,6 +23,9 @@ namespace Tablero.Interaction
         private VisualElement _toolbar;
         private Label _hint;
         private Label _focusPrompt;
+        private VisualElement _torqueTip;
+        private Label _torqueLabel;
+        private VisualElement _torqueFill;
 
         private void OnEnable()
         {
@@ -68,6 +72,19 @@ namespace Tablero.Interaction
             _focusPrompt.AddToClassList("tb-hint");
             root.Add(_focusPrompt);
 
+            _torqueTip = new VisualElement { name = "torque-tip", pickingMode = PickingMode.Ignore };
+            _torqueTip.AddToClassList("tb-panel");
+            _torqueLabel = new Label { pickingMode = PickingMode.Ignore };
+            var bar = new VisualElement { name = "torque-bar", pickingMode = PickingMode.Ignore };
+            _torqueFill = new VisualElement { name = "torque-fill", pickingMode = PickingMode.Ignore };
+            var goodMark = new VisualElement { name = "torque-good", pickingMode = PickingMode.Ignore };
+            goodMark.style.left = Length.Percent(ScrewdriverController.GoodMinNm / ScrewdriverController.MaxTorqueNm * 100f);
+            bar.Add(_torqueFill);
+            bar.Add(goodMark);
+            _torqueTip.Add(_torqueLabel);
+            _torqueTip.Add(bar);
+            root.Add(_torqueTip);
+
             _tools.ToolChanged += OnToolChanged;
             OnToolChanged(_tools.Current);
         }
@@ -85,6 +102,24 @@ namespace Tablero.Interaction
             Show(_catalog, board && _tools.Current == ToolKind.Hand);
             Show(_hint, board);
             Show(_focusPrompt, cam.Mode == CameraMode.FirstPerson && cam.Hovered != null);
+            UpdateTorqueTip(board);
+        }
+
+        private void UpdateTorqueTip(bool board)
+        {
+            var t = board && _screwdriver != null ? (_screwdriver.Active ?? _screwdriver.Hovered) : null;
+            Show(_torqueTip, t != null);
+            if (t == null) return;
+
+            _torqueLabel.text = $"{t.Address}   {t.TorqueNm:0.00} N·m" + (t.TorqueNm <= 0f ? "  (suelto)" : "");
+            _torqueFill.style.width = Length.Percent(t.TorqueNm / ScrewdriverController.MaxTorqueNm * 100f);
+            _torqueFill.style.backgroundColor = ScrewdriverController.TorqueColor(t.TorqueNm);
+
+            var panel = _document.rootVisualElement.panel;
+            Vector2 mouse = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+            Vector2 p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(mouse.x, Screen.height - mouse.y));
+            _torqueTip.style.left = p.x + 18f;
+            _torqueTip.style.top = p.y + 18f;
         }
 
         private void AddToolButton(string text, ToolKind tool)
@@ -103,7 +138,7 @@ namespace Tablero.Interaction
             _hint.text = tool switch
             {
                 ToolKind.Hand => "Clic en el catálogo y clic en un riel para encastrar · Arrastrá piezas montadas · Supr elimina · Clic der. orbita · Esc sale",
-                ToolKind.Screwdriver => "Mantené clic sobre un tornillo para ajustar el torque",
+                ToolKind.Screwdriver => "Mantené clic sobre un tornillo para ajustar · Shift + clic afloja · Verde = bien ajustado",
                 _ => "Clic en un borne y luego en otro para tender un cable",
             };
         }

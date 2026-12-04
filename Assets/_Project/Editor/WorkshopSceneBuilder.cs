@@ -214,7 +214,12 @@ namespace Tablero.EditorTools
             for (int i = 0; i < rails.Length; i++) railsProp.GetArrayElementAtIndex(i).objectReferenceValue = rails[i];
             pso.ApplyModifiedPropertiesWithoutUndo();
 
+            var screwdriver = systems.AddComponent<ScrewdriverController>();
+            SetField(screwdriver, "_tools", tools);
+            SetField(screwdriver, "_ui", doc);
+
             var panel = uiGo.AddComponent<CatalogPanel>();
+            SetField(panel, "_screwdriver", screwdriver);
             SetField(panel, "_factory", factory);
             SetField(panel, "_placement", placement);
             SetField(panel, "_tools", tools);
