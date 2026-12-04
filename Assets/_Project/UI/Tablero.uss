@@ -193,3 +193,73 @@
     color: rgb(235, 235, 235);
     border-color: rgba(255, 255, 255, 0.15);
 }
+
+#menu-overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: rgba(8, 9, 12, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+#menu-card {
+    position: relative;
+    width: 560px;
+    padding: 20px;
+}
+
+#menu-title {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 140, 40);
+}
+
+#menu-subtitle {
+    font-size: 12px;
+    color: rgb(170, 175, 185);
+    margin-bottom: 12px;
+}
+
+.menu-option {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 4px 0;
+    padding: 10px 12px;
+    background-color: rgb(40, 42, 48);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+    border-radius: 5px;
+}
+
+.menu-option:hover {
+    border-color: rgb(255, 140, 40);
+    background-color: rgb(52, 54, 62);
+}
+
+#option-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+}
+
+#option-desc {
+    font-size: 12px;
+    white-space: normal;
+    color: rgb(180, 185, 195);
+}
+
+.menu-quit {
+    margin-top: 10px;
+    align-self: flex-end;
+}
+
+#scenario-banner {
+    left: 50%;
+    translate: -50% 0;
+    top: 36px;
+    max-width: 640px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    font-size: 12px;
+    color: rgb(255, 210, 150);
+}

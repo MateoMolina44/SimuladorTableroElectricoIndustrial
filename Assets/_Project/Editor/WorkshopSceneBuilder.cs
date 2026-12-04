@@ -243,6 +243,19 @@ namespace Tablero.EditorTools
             SetField(panel, "_placement", placement);
             SetField(panel, "_tools", tools);
             SetField(panel, "_styleSheet", AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Tablero.uss"));
+
+            systems.AddComponent<SessionLogger>();
+
+            var menuGo = new GameObject("Main Menu");
+            menuGo.transform.SetParent(uiGo.transform.parent, false);
+            var menuDoc = menuGo.AddComponent<UIDocument>();
+            menuDoc.panelSettings = PanelSettingsAsset();
+            menuDoc.sortingOrder = 10;
+            var menu = menuGo.AddComponent<MainMenu>();
+            SetField(menu, "_factory", factory);
+            SetField(menu, "_wires", wires);
+            SetField(menu, "_board", board);
+            SetField(menu, "_styleSheet", AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Tablero.uss"));
         }
 
         private static PanelSettings PanelSettingsAsset()
