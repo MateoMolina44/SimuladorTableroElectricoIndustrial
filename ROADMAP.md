@@ -4,13 +4,13 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 
 ## Viernes 04 — Base y simulación
 - [x] Documentación base y decisiones (DECISIONS.md)
-- [ ] Estructura `_Project` + asmdefs, limpiar TutorialInfo
+- [x] Estructura `_Project` + asmdefs
 - [x] Núcleo `Tablero.Simulation` (C# puro): carga, ΔV con ρ(T), térmico, R_contacto(torque), termomagnético B/C/D, diferencial
 - [x] Tests EditMode de los 3 escenarios de examen (15/15 OK)
 
 ## Sábado 05 — Armado 3D
-- [ ] Escena Workshop: taller, mesa, gabinete con placa y riel DIN
-- [ ] Cámara híbrida (FPS ↔ orbital al tablero)
+- [x] Escena Workshop (primitivas, menú Tablero → Construir escena Workshop)
+- [x] Cámara híbrida (WASD+mouse; E enfoca el tablero; clic der. orbita, medio desplaza, rueda zoom; Esc/Q sale)
 - [ ] Catálogo + arrastrar pieza y snapping al riel DIN
 - [ ] Destornillador: mantener click sube torque por borne
 - [ ] Cableado click borne→borne, popup de sección/largo/pelado
