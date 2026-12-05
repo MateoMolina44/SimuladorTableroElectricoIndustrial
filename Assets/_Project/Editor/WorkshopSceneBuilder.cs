@@ -214,6 +214,7 @@ namespace Tablero.EditorTools
             var uiGo = new GameObject("HUD");
             var doc = uiGo.AddComponent<UIDocument>();
             doc.panelSettings = PanelSettingsAsset();
+            systems.AddComponent<LiveAnimations>();
             var meter = systems.AddComponent<Multimeter>();
             SetField(meter, "_tools", tools);
             SetField(meter, "_ui", doc);

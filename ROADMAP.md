@@ -34,6 +34,13 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 - [x] Cables por canaletas
 - [x] 8 tareas verificadas con auto-solver; 23/23 tests EditMode
 
+## Sábado 05 — Interactividad
+- [x] Tablero de costado, cámara perpendicular, canaletas ranuradas (Blender) con tapa al terminar
+- [x] Cables con física de cuerda que entran por las ranuras; zoom in/out en cada conexión
+- [x] Bahía de máquinas en la placa: amoladora, bomba con tanque, ventilador, cinta con cajas
+- [x] Multímetro (tensión con puntas, pinza amperométrica) con explicación de cada lectura
+- [x] Animaciones en vivo: pilotos que encienden, indicador del contactor, botones que se hunden, corriente por los cables
+
 ## Lunes 07 — Entrega
 - [ ] Build Windows, prueba completa de los 3 escenarios, video de respaldo
 

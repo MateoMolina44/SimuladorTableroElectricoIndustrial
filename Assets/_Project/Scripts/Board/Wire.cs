@@ -133,6 +133,8 @@ namespace Tablero.Board
         private readonly List<(Vector3 min, Vector3 max)> _obstacles = new List<(Vector3, Vector3)>();
 
         public bool Asleep => _asleep;
+        /// <summary>Puntos actuales de la cuerda (mundo), para animar la corriente.</summary>
+        public IReadOnlyList<Vector3> Points => _pos;
 
         /// <summary>Regenera el cable desde el recorrido por canaletas (al crearlo o si se movió una pieza).</summary>
         public void Rebuild()
