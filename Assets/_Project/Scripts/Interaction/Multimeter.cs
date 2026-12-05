@@ -29,6 +29,28 @@ namespace Tablero.Interaction
 
         /// <summary>Lectura actual (para pruebas y para la guía).</summary>
         public string Reading => _lcd?.text;
+        public Terminal Red => _red;
+        public Terminal Black => _black;
+        public Wire Clamped => _clamped;
+        public bool ClampMode => _mode == Mode.Clamp;
+        /// <summary>Última tensión medida (V); NaN si hay corto o faltan puntas.</summary>
+        public float Volts { get; private set; } = float.NaN;
+        /// <summary>Última corriente medida con la pinza (A).</summary>
+        public float Amps { get; private set; }
+
+        /// <summary>Pone las puntas (lo usan la guía y las pruebas automáticas).</summary>
+        public void Probe(Terminal red, Terminal black)
+        {
+            SetMode(Mode.Voltage);
+            _red = red;
+            _black = black;
+        }
+
+        public void Clamp(Wire w)
+        {
+            SetMode(Mode.Clamp);
+            _clamped = w;
+        }
 
         private void Start()
         {
@@ -150,12 +172,15 @@ namespace Tablero.Interaction
                 : $"Roja en {_red.Address} · Negra en {_black.Address}";
             if (_red == null || _black == null)
             {
+                Volts = float.NaN;
                 _lcd.text = "---";
                 _explain.text = "Entre dos fases hay 380 V; entre una fase y neutro o tierra, 220 V. " +
                                 "Si mide 0 V donde esperabas tensión, algo está abierto.";
                 return;
             }
             _lcd.text = Measure(_red, _black, out string why);
+            Volts = float.TryParse(_lcd.text.Replace(" V", ""), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : float.NaN;
             _explain.text = why;
         }
 
@@ -177,6 +202,7 @@ namespace Tablero.Interaction
             double amps = 0;
             if (energized && power) amps = _board.Result.CurrentA;
             else if (energized && Energized(_clamped.A) && a.CoilsOn.Count > 0) amps = 0.04 * a.CoilsOn.Count + 0.02 * a.LightsOn.Count;
+            Amps = (float)amps;
             _lcd.text = $"{amps:0.00} A";
             _explain.text = power
                 ? (amps > 0.05 ? $"Corriente del motor: {amps:0.0} A. Compará con la nominal y con el ajuste de la protección."

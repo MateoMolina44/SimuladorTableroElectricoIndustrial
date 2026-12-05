@@ -170,6 +170,12 @@ namespace Tablero.Interaction.Tasks
                     "El motor de la mesa gira.",
                     c => c.HeldFor("run", c.MotorRunning, 3f),
                     "Si no gira, revisá que la palanca de Q1 esté arriba (clic sobre Q1 con el tablero energizado)."),
+                Measure("Q1.2", "Q1.4", 380f, 10f, "Medí la tensión a la salida de Q1",
+                    "Un electricista siempre comprueba con el multímetro. Entre dos fases (L1 y L2) tiene que haber 380 V: " +
+                    "es la tensión de línea de la red trifásica."),
+                Measure("Q1.2", "XS1.N", 220f, 10f, "Medí entre una fase y el neutro",
+                    "Entre una fase y el neutro hay 220 V (tensión de fase). Es 380 / √3: con esto se alimentan los comandos " +
+                    "y los tomacorrientes."),
             },
         };
 
@@ -333,6 +339,9 @@ namespace Tablero.Interaction.Tasks
             steps.Add(Do("Soltá MARCHA: el motor sigue",
                 "Gracias a la autorretención el motor sigue en marcha sin apretar nada. La luz verde está prendida.",
                 c => c.Piece("S1") != null && !c.Piece("S1").IsPressed && c.HeldFor("hold", c.MotorRunning, 2f)));
+            steps.Add(ClampCurrent("Q1.2", "KM1.1", 3f, "Medí la corriente del motor con la pinza",
+                "La pinza amperométrica abraza un cable y mide la corriente sin cortarlo. En una fase del motor tiene que " +
+                "marcar cerca de la corriente nominal (≈ 7,9 A). Si marcara mucho más, el motor está sobrecargado."));
             steps.Add(Do("Apretá PARADA (S2)",
                 "El pulsador rojo abre el circuito de la bobina: el contactor suelta y el motor se detiene.",
                 c => !c.MotorRunning && c.Energized, "Clic sobre el pulsador rojo.", c => PieceTarget(c, "S2")));
@@ -500,6 +509,10 @@ namespace Tablero.Interaction.Tasks
                 Do("Desenergizá antes de tocar los bornes",
                     "Nunca se ajusta un borne con tensión. Cortá con el botón «Desenergizar».",
                     c => !c.Energized),
+                Measure("KM1.1", "KM1.3", 0f, 1f, "Comprobá que no haya tensión",
+                    "Antes de tocar un borne se mide: entre L1 y L2 del contactor tiene que dar 0 V. Recién ahí es seguro " +
+                    "trabajar. (Es la regla de oro: cortar, verificar ausencia de tensión y recién después tocar.)",
+                    also: c => !c.Energized),
                 Tighten("Encontrá y ajustá el borne flojo",
                     "Con el destornillador pasá por los bornes del contactor: el que está flojo aparece en naranja. " +
                     "Ajustalo hasta que quede verde.", "KM1"),
@@ -624,6 +637,10 @@ namespace Tablero.Interaction.Tasks
                     c => c.Board.Drive(c.Piece("U1")?.name ?? "U1").Hz >= 39.5f,
                     "Con el tablero energizado, clic sobre el selector.",
                     c => PieceTarget(c, "S3")),
+                Measure("U1.U", "U1.V", 304f, 20f, "Medí la salida del variador",
+                    "A 40 Hz el variador no entrega 380 V: baja la tensión junto con la frecuencia para que el motor no se " +
+                    "sature (relación V/f). 380 × 40 / 50 ≈ 304 V.",
+                    also: c => c.Board.Drive(c.Piece("U1")?.name ?? "U1").Hz >= 39.5f),
                 Do("Girá el selector a «0» y mirá cómo frena",
                     "Al quitar la orden, el variador baja la frecuencia en 5 s hasta detener el motor.",
                     c => c.Piece("S3") != null && !c.Piece("S3").IsOn && c.Board.Drive(c.Piece("U1")?.name ?? "U1").Hz <= 0.1f,

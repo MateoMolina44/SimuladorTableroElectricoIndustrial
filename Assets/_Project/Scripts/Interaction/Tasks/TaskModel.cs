@@ -346,6 +346,79 @@ namespace Tablero.Interaction.Tasks
             Func<TaskContext, StepTarget> target = null, bool latch = true, ToolKind? tool = null, Action<TaskContext> solve = null) =>
             new TaskStep { Title = title, Explain = explain, Hint = hint, IsDone = done, Target = target, Latch = latch, Tool = tool, AutoSolve = solve };
 
+        // ---------- Multímetro ----------
+
+        private static Multimeter _meter;
+        public static Multimeter Meter => _meter != null ? _meter : (_meter = UnityEngine.Object.FindFirstObjectByType<Multimeter>());
+
+        /// <summary>
+        /// Medir tensión entre dos bornes con el multímetro (herramienta 4). Se cumple cuando las puntas están en esos
+        /// bornes (en cualquier orden) y la lectura da lo esperado (± tolerancia).
+        /// </summary>
+        public static TaskStep Measure(string a, string b, float volts, float tol, string title, string explain,
+            string hint = null, Func<TaskContext, bool> also = null) =>
+            new TaskStep
+            {
+                Title = title,
+                Explain = explain,
+                Hint = hint ?? $"Elegí el multímetro (tecla 4), modo «V~ Tensión». Clic en {a} (punta roja) y en {b} (punta negra).",
+                Tool = ToolKind.Multimeter,
+                IsDone = c =>
+                {
+                    var m = Meter;
+                    if (m == null || m.ClampMode || m.Red == null || m.Black == null) return false;
+                    var ta = c.T(a); var tb = c.T(b);
+                    bool on = (m.Red == ta && m.Black == tb) || (m.Red == tb && m.Black == ta);
+                    return on && !float.IsNaN(m.Volts) && Mathf.Abs(m.Volts - volts) <= tol && (also == null || also(c));
+                },
+                Target = c =>
+                {
+                    var t = new StepTarget();
+                    var ta = c.T(a); var tb = c.T(b);
+                    if (ta != null) t.Terminals.Add(ta);
+                    if (tb != null) t.Terminals.Add(tb);
+                    if (ta != null && tb != null)
+                    {
+                        t.Focus = (ta.transform.position + tb.transform.position) * 0.5f;
+                        t.FocusSpan = Mathf.Clamp(Vector3.Distance(ta.transform.position, tb.transform.position) * 2.5f, 0.3f, 2.2f);
+                    }
+                    return t;
+                },
+                Latch = true,
+                AutoSolve = c => Meter?.Probe(c.T(a), c.T(b)),
+            };
+
+        /// <summary>Medir con la pinza la corriente de uno de los cables entre <paramref name="a"/> y <paramref name="b"/>.</summary>
+        public static TaskStep ClampCurrent(string a, string b, float minAmps, string title, string explain, string hint = null) =>
+            new TaskStep
+            {
+                Title = title,
+                Explain = explain,
+                Hint = hint ?? $"Multímetro (tecla 4), modo «A Pinza», y clic sobre el cable {a} → {b}.",
+                Tool = ToolKind.Multimeter,
+                IsDone = c =>
+                {
+                    var m = Meter;
+                    if (m == null || !m.ClampMode || m.Clamped == null) return false;
+                    return m.Clamped == c.WireBetween(a, b) && m.Amps >= minAmps;
+                },
+                Target = c =>
+                {
+                    var t = new StepTarget();
+                    var w = c.WireBetween(a, b);
+                    if (w != null)
+                    {
+                        t.Terminals.Add(w.A);
+                        t.Terminals.Add(w.B);
+                        t.Focus = (w.A.transform.position + w.B.transform.position) * 0.5f;
+                        t.FocusSpan = Mathf.Clamp(Vector3.Distance(w.A.transform.position, w.B.transform.position) * 2.2f, 0.3f, 2.2f);
+                    }
+                    return t;
+                },
+                Latch = true,
+                AutoSolve = c => Meter?.Clamp(c.WireBetween(a, b)),
+            };
+
         public static StepTarget PieceTarget(TaskContext c, string alias, float span = 0.3f)
         {
             var p = c.Piece(alias);
