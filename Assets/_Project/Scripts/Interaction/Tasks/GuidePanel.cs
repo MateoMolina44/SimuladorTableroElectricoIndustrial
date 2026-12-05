@@ -28,6 +28,8 @@ namespace Tablero.Interaction.Tasks
         private int _shownStep = -2;
         private bool _hintOpen;
         private Vector3? _lastFocus;
+        private float _lastSpan;
+        private WireController _wires;
 
         private void Start()
         {
@@ -204,10 +206,11 @@ namespace Tablero.Interaction.Tasks
                 RebuildList();
             }
             _hint.style.display = _hintOpen && !string.IsNullOrEmpty(step.Hint) ? DisplayStyle.Flex : DisplayStyle.None;
-            var focus = _runner.CurrentTarget?.Focus;
-            _showButton.SetEnabled(focus != null);
-            // Zoom automático: cuando el objetivo cambia de lugar (paso nuevo o el siguiente cable del mismo paso).
-            if (focus != null && (_lastFocus == null || Vector3.Distance(focus.Value, _lastFocus.Value) > 0.03f))
+            bool hasFocus = Desired(out Vector3 fp, out float fs);
+            _showButton.SetEnabled(hasFocus);
+            // Zoom automático: cuando el objetivo cambia (paso nuevo, siguiente cable, o se agarró la punta del cable).
+            if (hasFocus && (_lastFocus == null || Vector3.Distance(fp, _lastFocus.Value) > 0.03f
+                             || Mathf.Abs(fs - _lastSpan) > 0.05f))
                 FocusTarget();
             string err = _runner.CurrentError;
             _error.text = err ?? "";
@@ -245,10 +248,44 @@ namespace Tablero.Interaction.Tasks
 
         private void FocusTarget()
         {
+            if (!Desired(out Vector3 p, out float span)) return;
+            _lastFocus = p;
+            _lastSpan = span;
+            if (_camera != null) _camera.FocusOn(p, span);
+        }
+
+        /// <summary>
+        /// Dónde mirar. En un cable: primero de cerca el borne de origen; cuando ya se lo tomó, más lejos para ver
+        /// el borne de destino y el camino por la canaleta.
+        /// </summary>
+        private bool Desired(out Vector3 point, out float span)
+        {
+            point = default;
+            span = 0f;
             var t = _runner.CurrentTarget;
-            if (t?.Focus == null) return;
-            _lastFocus = t.Focus;
-            if (_camera != null) _camera.FocusOn(t.Focus.Value, t.FocusSpan);
+            if (t == null) return false;
+            if (t.WireFrom != null && t.WireTo != null)
+            {
+                if (_wires == null) _wires = FindFirstObjectByType<WireController>();
+                Vector3 a = t.WireFrom.transform.position, b = t.WireTo.transform.position;
+                if (_wires == null || _wires.First == null)
+                {
+                    point = a;
+                    span = 0.35f;
+                }
+                else
+                {
+                    Vector3 from = _wires.First.transform.position;
+                    Vector3 to = _wires.First == t.WireTo ? a : b;
+                    point = (from + to) * 0.5f;
+                    span = Mathf.Clamp(Vector3.Distance(from, to) * 1.9f + 0.15f, 0.35f, 2.2f);
+                }
+                return true;
+            }
+            if (t.Focus == null) return false;
+            point = t.Focus.Value;
+            span = t.FocusSpan;
+            return true;
         }
     }
 }

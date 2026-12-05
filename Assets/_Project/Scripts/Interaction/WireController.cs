@@ -53,15 +53,33 @@ namespace Tablero.Interaction
             go.transform.SetParent(transform, false);
             _preview = go.AddComponent<LineRenderer>();
             _preview.sharedMaterial = _wireMaterial;
-            _preview.widthMultiplier = 0.003f;
+            _preview.widthMultiplier = 0.0035f;
+            _preview.numCornerVertices = 3;
             _preview.positionCount = PreviewPoints;
             _preview.enabled = false;
         }
 
         private const int PreviewPoints = 24;
 
-        /// <summary>Cable "en la mano": cuelga entre el borne y el cursor como una soga.</summary>
-        private void SetPreview(Vector3 a, Vector3 b)
+        /// <summary>
+        /// Cable "en la mano": sale del borne por la ranura de la canaleta, va por adentro y sale hacia el cursor
+        /// (o hasta el borne apuntado), siempre por encima de la placa.
+        /// </summary>
+        private void SetPreview(Terminal to, Vector3 cursor)
+        {
+            var ducts = CableDucts.Active;
+            if (ducts != null && _first != null)
+            {
+                var path = to != null ? ducts.Route(_first, to, 0) : ducts.RouteToPoint(_first, cursor, 0);
+                _preview.positionCount = path.Count;
+                _preview.SetPositions(path.ToArray());
+                return;
+            }
+            _preview.positionCount = PreviewPoints;
+            SetSag(_first.transform.position, to != null ? to.transform.position : cursor);
+        }
+
+        private void SetSag(Vector3 a, Vector3 b)
         {
             float d = Vector3.Distance(a, b);
             float sag = Mathf.Min(d * 0.3f, 0.06f);
@@ -103,12 +121,10 @@ namespace Tablero.Interaction
 
             if (_state == State.PickingSecond)
             {
-                Vector3 end = Hovered != null
-                    ? Hovered.transform.position
+                Vector3 cursor = _tools.CameraController.BoardPoint(mouse.position.ReadValue(), out Vector3 bp)
+                    ? bp + Vector3.up * 0.03f
                     : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
-                // El extremo que se lleva queda un poco levantado sobre el tablero.
-                if (Hovered == null) end += Vector3.up * 0.02f;
-                SetPreview(_first.transform.position, end);
+                SetPreview(Hovered, cursor);
             }
 
             if (!overUi && Keyboard.current.deleteKey.wasPressedThisFrame
@@ -143,7 +159,7 @@ namespace Tablero.Interaction
                 _armedSecond = true;
                 _dragging = true;
                 _preview.enabled = true;
-                _preview.startColor = _preview.endColor = Color.yellow;
+                _preview.startColor = _preview.endColor = Wire.RoleColor(GuessRole(_first));
             }
             else if (_state == State.PickingSecond)
             {
@@ -231,7 +247,7 @@ namespace Tablero.Interaction
         private void OpenPopup()
         {
             _state = State.Popup;
-            SetPreview(_first.transform.position, _second.transform.position);
+            SetPreview(_second, _second.transform.position);
             float est = Vector3.Distance(_first.transform.position, _second.transform.position) * 1.4f + 0.06f;
             _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
             _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);

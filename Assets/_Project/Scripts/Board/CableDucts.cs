@@ -84,6 +84,11 @@ namespace Tablero.Board
             return false;
         }
 
+        // Las ranuras de la canaleta están cada 10 mm (centradas en múltiplos de 10 mm) y van desde la boca hasta
+        // 12 mm sobre la placa: el cable entra por una ranura a media altura, como en un tablero real.
+        private const float SlotPitch = 0.01f;
+        private const float SlotHeight = 0.02f;   // altura sobre la placa a la que el cable cruza la pared
+
         /// <summary>Recorrido del cable entre dos bornes, en coordenadas de mundo.</summary>
         public List<Vector3> Route(Terminal a, Terminal b, int lane)
         {
@@ -92,34 +97,74 @@ namespace Tablero.Board
             Vector3 lb = t.InverseTransformPoint(b.transform.position);
             float rowA = ExitRow(la.y, a.Side == TerminalSide.Top);
             float rowB = ExitRow(lb.y, b.Side == TerminalSide.Top);
-
-            // Cada cable usa un "carril" levemente distinto dentro de la canaleta para no superponerse.
-            float laneY = ((lane % 7) - 3) * 0.004f;
-            float laneZ = (((lane / 7) % 5) - 2) * 0.005f;
-            float z = _ductZ + laneZ;
-
             var pts = new List<Vector3>();
-            float outA = la.z - 0.006f, outB = lb.z - 0.006f;
-            pts.Add(new Vector3(la.x, la.y, la.z - 0.003f));
-            pts.Add(new Vector3(la.x, Mathf.Lerp(la.y, rowA, 0.35f), outA));
-            pts.Add(new Vector3(la.x, rowA + laneY, z));
-            if (Mathf.Approximately(rowA, rowB))
-            {
-                pts.Add(new Vector3(lb.x, rowB + laneY, z));
-            }
-            else
-            {
-                float col = NearestColumn((la.x + lb.x) * 0.5f);
-                pts.Add(new Vector3(col + laneY, rowA + laneY, z));
-                pts.Add(new Vector3(col + laneY, rowB + laneY, z));
-                pts.Add(new Vector3(lb.x, rowB + laneY, z));
-            }
-            pts.Add(new Vector3(lb.x, Mathf.Lerp(lb.y, rowB, 0.35f), outB));
-            pts.Add(new Vector3(lb.x, lb.y, lb.z - 0.003f));
+            Entry(pts, la, rowA, a.Side == TerminalSide.Top, lane, out float z, out float laneY);
+            Middle(pts, la.x, rowA, lb.x, rowB, z, laneY);
+            var tail = new List<Vector3>();
+            Entry(tail, lb, rowB, b.Side == TerminalSide.Top, lane, out _, out _);
+            tail.Reverse();
+            pts.AddRange(tail);
+            return ToWorld(pts);
+        }
 
-            var smooth = Fillet(pts, 0.012f);
-            for (int i = 0; i < smooth.Count; i++) smooth[i] = t.TransformPoint(smooth[i]);
+        /// <summary>Recorrido del borne hasta un punto libre (el cursor mientras se lleva el cable).</summary>
+        public List<Vector3> RouteToPoint(Terminal a, Vector3 world, int lane)
+        {
+            var t = transform;
+            Vector3 la = t.InverseTransformPoint(a.transform.position);
+            Vector3 lp = t.InverseTransformPoint(world);
+            float rowA = ExitRow(la.y, a.Side == TerminalSide.Top);
+            float rowP = NearestRow(lp.y);
+            var pts = new List<Vector3>();
+            Entry(pts, la, rowA, a.Side == TerminalSide.Top, lane, out float z, out float laneY);
+            Middle(pts, la.x, rowA, lp.x, rowP, z, laneY);
+            // Sale por la boca de la canaleta hacia el cursor, siempre por encima de la placa.
+            float front = _ductZ - _halfSize - 0.01f;
+            lp.z = Mathf.Min(lp.z, front);
+            pts.Add(new Vector3(lp.x, rowP, front));
+            pts.Add(lp);
+            return ToWorld(pts);
+        }
+
+        /// <summary>Del borne a la canaleta: sale del aparato, baja hasta la altura de la ranura y entra por ella.</summary>
+        private void Entry(List<Vector3> pts, Vector3 l, float row, bool up, int lane, out float z, out float laneY)
+        {
+            laneY = ((lane % 7) - 3) * 0.004f;
+            float laneZ = (((lane / 7) % 5) - 2) * 0.005f;
+            z = _ductZ + laneZ;
+            float dir = row > l.y ? 1f : -1f;                 // hacia dónde queda la canaleta (en Y local)
+            float wall = row - dir * _halfSize;              // pared por la que entra
+            float slotZ = PlateZ - SlotHeight;
+            float sx = Mathf.Round(l.x / SlotPitch) * SlotPitch;
+
+            pts.Add(new Vector3(l.x, l.y, l.z - 0.003f));
+            pts.Add(new Vector3(l.x, l.y + dir * 0.012f, l.z - 0.008f));          // sale del borne
+            pts.Add(new Vector3(sx, wall - dir * 0.012f, Mathf.Lerp(l.z, slotZ, 0.6f)));
+            pts.Add(new Vector3(sx, wall - dir * 0.004f, slotZ));                  // frente a la ranura
+            pts.Add(new Vector3(sx, wall + dir * 0.006f, slotZ));                  // adentro
+            pts.Add(new Vector3(sx, row + laneY, z));
+        }
+
+        private void Middle(List<Vector3> pts, float xa, float rowA, float xb, float rowB, float z, float laneY)
+        {
+            if (Mathf.Approximately(rowA, rowB)) return;
+            float col = NearestColumn((xa + xb) * 0.5f);
+            pts.Add(new Vector3(col + laneY, rowA + laneY, z));
+            pts.Add(new Vector3(col + laneY, rowB + laneY, z));
+        }
+
+        private List<Vector3> ToWorld(List<Vector3> pts)
+        {
+            var smooth = Fillet(pts, 0.008f);
+            for (int i = 0; i < smooth.Count; i++) smooth[i] = transform.TransformPoint(smooth[i]);
             return smooth;
+        }
+
+        private float NearestRow(float y)
+        {
+            float best = _rows[0];
+            foreach (var r in _rows) if (Mathf.Abs(r - y) < Mathf.Abs(best - y)) best = r;
+            return best;
         }
 
         private float ExitRow(float y, bool up)

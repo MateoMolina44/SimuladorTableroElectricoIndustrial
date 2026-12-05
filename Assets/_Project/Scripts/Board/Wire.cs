@@ -117,7 +117,7 @@ namespace Tablero.Board
         // gravedad (hacia la placa, el tablero está acostado), se apoya sobre la placa y las piezas, queda dentro
         // de las canaletas por las que pasa y se puede agarrar y tironear con la mano.
         private const float Segment = 0.012f;    // m entre partículas
-        private const float Slack = 1.05f;       // 5 % más largo que el recorrido: un poco de comba
+        private const float Slack = 1.12f;       // 12 % más largo que el recorrido: comba visible, cable flojo
         private const int Iterations = 24;
         private static readonly Vector3 Gravity = new Vector3(0f, -9.81f, 0f);
 
