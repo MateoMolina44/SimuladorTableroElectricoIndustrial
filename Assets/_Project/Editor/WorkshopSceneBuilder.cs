@@ -106,8 +106,10 @@ namespace Tablero.EditorTools
 
             var root = new GameObject("Cabinet").transform;
             root.position = CabinetCenter;
-            // Acostado sobre la mesa: el frente (-Z local) mira hacia arriba y la parte superior (+Y local) hacia +Z.
-            root.rotation = Quaternion.Euler(90f, 0f, 0f);
+            // Acostado sobre la mesa y de costado (como una camilla): el frente (-Z local) mira hacia arriba y la
+            // parte superior del tablero (+Y local) apunta a la izquierda del jugador (-X), así el lado largo
+            // queda a lo ancho de la pantalla.
+            root.rotation = Quaternion.Euler(90f, -90f, 0f);
 
             var body = new GameObject("Body").transform;
             body.SetParent(root, false);
@@ -128,11 +130,12 @@ namespace Tablero.EditorTools
             float ductW = CabW - 0.12f;
             foreach (var y in new[] { 0.36f, 0.06f, -0.24f })
             {
-                Box("Cable Duct H", plate.transform.parent, new Vector3(0f, y, front - 0.02f), new Vector3(ductW, 0.04f, 0.04f), ductMat);
+                Duct("CableDuct_H", root, new Vector3(0f, y, front - 0.02f), false, new Vector3(ductW, 0.04f, 0.04f), ductMat);
             }
             foreach (var x in new[] { -ductW * 0.5f + 0.02f, ductW * 0.5f - 0.02f })
             {
-                Box("Cable Duct V", root, new Vector3(x, 0.06f, front - 0.02f), new Vector3(0.04f, 0.64f, 0.04f), ductMat);
+                // Entre las canaletas horizontales de arriba y de abajo (0,56 m), sin pisarlas.
+                Duct("CableDuct_V", root, new Vector3(x, 0.06f, front - 0.02f), true, new Vector3(0.04f, 0.56f, 0.04f), ductMat);
             }
             var ducts = root.gameObject.AddComponent<CableDucts>();
             ducts.EditorSetup(new[] { 0.36f, 0.06f, -0.24f }, new[] { -ductW * 0.5f + 0.02f, ductW * 0.5f - 0.02f }, front - 0.02f, 0.02f);
@@ -157,6 +160,24 @@ namespace Tablero.EditorTools
             boardCenter.SetParent(root, false);
             boardCenter.localPosition = new Vector3(0f, 0f, front);
             return din;
+        }
+
+        /// <summary>Canaleta ranurada modelada en Blender (con tapa aparte); si falta el modelo, una caja.</summary>
+        private static void Duct(string model, Transform parent, Vector3 localPos, bool vertical, Vector3 fallbackSize, Material fallback)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Models/{model}.fbx");
+            if (prefab == null)
+            {
+                Box(model, parent, localPos, fallbackSize, fallback);
+                return;
+            }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = model;
+            go.transform.localPosition = localPos;
+            // Igual que las piezas: el frente del modelo (-Y de Blender) queda hacia -Z local del gabinete.
+            var rot = Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation;
+            if (vertical) rot = Quaternion.Euler(0f, 0f, 90f) * rot;
+            go.transform.localRotation = rot;
         }
 
         private static DinRail Rail(string name, Transform parent, Vector3 localPos, float length, Material mat)
@@ -192,6 +213,9 @@ namespace Tablero.EditorTools
             var uiGo = new GameObject("HUD");
             var doc = uiGo.AddComponent<UIDocument>();
             doc.panelSettings = PanelSettingsAsset();
+            var grabber = systems.AddComponent<RopeGrabber>();
+            SetField(grabber, "_tools", tools);
+            SetField(grabber, "_ui", doc);
 
             var placement = systems.AddComponent<PlacementController>();
             SetField(placement, "_tools", tools);
@@ -276,8 +300,9 @@ namespace Tablero.EditorTools
             var motor = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             motor.name = "Motor";
             // El eje del modelo mira a -Z (frente de Blender): lo giramos para que apunte hacia la derecha.
-            motor.transform.SetPositionAndRotation(new Vector3(0.68f, TableTopY + 0.084f, 0.1f),
-                Quaternion.Euler(0f, -90f, 0f) * prefab.transform.rotation);
+            // A la derecha del tablero (que ocupa X ±0,5 y Z ±0,4), con el eje hacia el fondo de la mesa.
+            motor.transform.SetPositionAndRotation(new Vector3(0.67f, TableTopY + 0.084f, -0.12f),
+                Quaternion.Euler(0f, 180f, 0f) * prefab.transform.rotation);
             var visual = motor.AddComponent<MotorVisual>();
             SetField(visual, "_board", board);
 
@@ -287,10 +312,11 @@ namespace Tablero.EditorTools
             cable.positionCount = 4;
             cable.SetPositions(new[]
             {
-                new Vector3(CabW * 0.5f - 0.04f, TableTopY + CabD, -0.36f),
-                new Vector3(CabW * 0.5f + 0.06f, TableTopY + 0.01f, -0.3f),
-                new Vector3(0.6f, TableTopY + 0.01f, 0.0f),
-                new Vector3(0.68f, TableTopY + 0.15f, 0.1f),
+                // Sale por la parte de abajo del tablero (lado derecho de la mesa) y baja al motor.
+                new Vector3(CabH * 0.5f - 0.04f, TableTopY + CabD, -0.3f),
+                new Vector3(CabH * 0.5f + 0.03f, TableTopY + 0.01f, -0.32f),
+                new Vector3(0.64f, TableTopY + 0.01f, -0.3f),
+                new Vector3(0.67f, TableTopY + 0.15f, -0.16f),
             });
         }
 
@@ -324,7 +350,8 @@ namespace Tablero.EditorTools
             SetField(controller, "_board", boardCenter);
 
             var so = new SerializedObject(controller);
-            so.FindProperty("_boardHalfSize").vector2Value = new Vector2(CabW * 0.5f, CabH * 0.5f);
+            // Se encuadra la placa de montaje (no las paredes del gabinete) para que la vista general quede cerca.
+            so.FindProperty("_boardHalfSize").vector2Value = new Vector2(CabW * 0.5f - 0.04f, CabH * 0.5f - 0.04f);
             var zones = so.FindProperty("_zones");
             zones.arraySize = rails.Length;
             string[] names = { "Riel superior", "Riel inferior", "Bornera" };

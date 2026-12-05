@@ -27,6 +27,7 @@ namespace Tablero.Interaction.Tasks
         private VisualElement _modal;
         private int _shownStep = -2;
         private bool _hintOpen;
+        private Vector3? _lastFocus;
 
         private void Start()
         {
@@ -144,6 +145,8 @@ namespace Tablero.Interaction.Tasks
 
         private void ShowSummary()
         {
+            // Tablero terminado: se tapan las canaletas.
+            Tablero.Board.CableDucts.Active?.SetCovers(true);
             _modal.Clear();
             var card = new VisualElement { name = "guide-card" };
             card.AddToClassList("tb-panel");
@@ -201,7 +204,11 @@ namespace Tablero.Interaction.Tasks
                 RebuildList();
             }
             _hint.style.display = _hintOpen && !string.IsNullOrEmpty(step.Hint) ? DisplayStyle.Flex : DisplayStyle.None;
-            _showButton.SetEnabled(_runner.CurrentTarget?.Focus != null);
+            var focus = _runner.CurrentTarget?.Focus;
+            _showButton.SetEnabled(focus != null);
+            // Zoom automático: cuando el objetivo cambia de lugar (paso nuevo o el siguiente cable del mismo paso).
+            if (focus != null && (_lastFocus == null || Vector3.Distance(focus.Value, _lastFocus.Value) > 0.03f))
+                FocusTarget();
             string err = _runner.CurrentError;
             _error.text = err ?? "";
             _error.style.display = string.IsNullOrEmpty(err) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -239,7 +246,9 @@ namespace Tablero.Interaction.Tasks
         private void FocusTarget()
         {
             var t = _runner.CurrentTarget;
-            if (t?.Focus != null && _camera != null) _camera.FocusOn(t.Focus.Value, t.FocusSpan);
+            if (t?.Focus == null) return;
+            _lastFocus = t.Focus;
+            if (_camera != null) _camera.FocusOn(t.Focus.Value, t.FocusSpan);
         }
     }
 }

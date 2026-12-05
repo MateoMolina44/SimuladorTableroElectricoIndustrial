@@ -54,8 +54,24 @@ namespace Tablero.Interaction
             _preview = go.AddComponent<LineRenderer>();
             _preview.sharedMaterial = _wireMaterial;
             _preview.widthMultiplier = 0.003f;
-            _preview.positionCount = 2;
+            _preview.positionCount = PreviewPoints;
             _preview.enabled = false;
+        }
+
+        private const int PreviewPoints = 24;
+
+        /// <summary>Cable "en la mano": cuelga entre el borne y el cursor como una soga.</summary>
+        private void SetPreview(Vector3 a, Vector3 b)
+        {
+            float d = Vector3.Distance(a, b);
+            float sag = Mathf.Min(d * 0.3f, 0.06f);
+            for (int i = 0; i < PreviewPoints; i++)
+            {
+                float t = i / (float)(PreviewPoints - 1);
+                Vector3 p = Vector3.Lerp(a, b, t);
+                p += Vector3.down * (sag * 4f * t * (1f - t));
+                _preview.SetPosition(i, p);
+            }
         }
 
         private void OnEnable() => DinMountable.MountChanged += OnMountChanged;
@@ -90,8 +106,9 @@ namespace Tablero.Interaction
                 Vector3 end = Hovered != null
                     ? Hovered.transform.position
                     : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
-                _preview.SetPosition(0, _first.transform.position);
-                _preview.SetPosition(1, end);
+                // El extremo que se lleva queda un poco levantado sobre el tablero.
+                if (Hovered == null) end += Vector3.up * 0.02f;
+                SetPreview(_first.transform.position, end);
             }
 
             if (!overUi && Keyboard.current.deleteKey.wasPressedThisFrame
@@ -214,7 +231,7 @@ namespace Tablero.Interaction
         private void OpenPopup()
         {
             _state = State.Popup;
-            _preview.SetPosition(1, _second.transform.position);
+            SetPreview(_first.transform.position, _second.transform.position);
             float est = Vector3.Distance(_first.transform.position, _second.transform.position) * 1.4f + 0.06f;
             _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
             _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);

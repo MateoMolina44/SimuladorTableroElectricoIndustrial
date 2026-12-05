@@ -112,22 +112,252 @@ namespace Tablero.Board
 
         public Terminal Other(Terminal t) => t == A ? B : A;
 
-        /// <summary>Regenera el tubo (por ejemplo, si se movió una pieza).</summary>
+        // ---------- Cuerda (Verlet) ----------
+        // El cable es una cadena de partículas con largo fijo: arranca tendido por las canaletas y después cae por
+        // gravedad (hacia la placa, el tablero está acostado), se apoya sobre la placa y las piezas, queda dentro
+        // de las canaletas por las que pasa y se puede agarrar y tironear con la mano.
+        private const float Segment = 0.012f;    // m entre partículas
+        private const float Slack = 1.05f;       // 5 % más largo que el recorrido: un poco de comba
+        private const int Iterations = 24;
+        private static readonly Vector3 Gravity = new Vector3(0f, -9.81f, 0f);
+
+        private Vector3[] _pos, _prev;
+        // Caja (local) de la canaleta a la que pertenece cada partícula; los tramos tendidos por canaleta no se salen.
+        private (bool on, Vector3 min, Vector3 max)[] _duct;
+        private float _rest;
+        private float _radius;
+        private int _grabbed = -1;
+        private Vector3 _grabTarget;
+        private int _calm;
+        private bool _asleep;
+        private readonly List<(Vector3 min, Vector3 max)> _obstacles = new List<(Vector3, Vector3)>();
+
+        public bool Asleep => _asleep;
+
+        /// <summary>Regenera el cable desde el recorrido por canaletas (al crearlo o si se movió una pieza).</summary>
         public void Rebuild()
         {
-            float radius = Mathf.Sqrt(SectionMm2 / Mathf.PI) * 0.001f + 0.0008f; // cobre + aislación
+            _radius = Mathf.Sqrt(SectionMm2 / Mathf.PI) * 0.001f + 0.0008f; // cobre + aislación
             var path = BuildPath(A, B);
-            var mesh = WireMeshBuilder.Tube(path, radius, 8, transform);
-            var filter = GetComponent<MeshFilter>();
-            if (filter.sharedMesh != null) Destroy(filter.sharedMesh);
-            filter.sharedMesh = mesh;
-
-            var col = GetComponent<MeshCollider>();
-            if (col == null) col = gameObject.AddComponent<MeshCollider>();
-            col.sharedMesh = mesh;
-
             LengthM = 0f;
             for (int i = 1; i < path.Count; i++) LengthM += Vector3.Distance(path[i - 1], path[i]);
+
+            // Remuestreo uniforme del recorrido.
+            int n = Mathf.Max(4, Mathf.CeilToInt(LengthM / Segment) + 1);
+            _pos = new Vector3[n];
+            _prev = new Vector3[n];
+            int seg = 0;
+            float acc = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float d = LengthM * i / (n - 1);
+                while (seg < path.Count - 2 && acc + Vector3.Distance(path[seg], path[seg + 1]) < d)
+                {
+                    acc += Vector3.Distance(path[seg], path[seg + 1]);
+                    seg++;
+                }
+                float l = Vector3.Distance(path[seg], path[seg + 1]);
+                _pos[i] = _prev[i] = Vector3.Lerp(path[seg], path[seg + 1], l > 1e-6f ? (d - acc) / l : 0f);
+            }
+            _rest = LengthM * Slack / (n - 1);
+            _duct = new (bool, Vector3, Vector3)[n];
+            var ducts = CableDucts.Active;
+            if (ducts != null)
+            {
+                for (int i = 2; i < n - 2; i++)
+                {
+                    Vector3 lp = ducts.transform.InverseTransformPoint(_pos[i]);
+                    if (ducts.DuctBox(lp, _radius, out Vector3 dmin, out Vector3 dmax) && lp.z >= dmin.z + 0.004f)
+                        _duct[i] = (true, dmin + new Vector3(0f, 0f, 0.004f), dmax);
+                }
+            }
+            WakeUp();
+            BuildMesh(true);
+        }
+
+        /// <summary>Vuelve a simular (por ejemplo, se movió una pieza o se agarró el cable).</summary>
+        public void WakeUp()
+        {
+            _asleep = false;
+            _calm = 0;
+            CollectObstacles();
+        }
+
+        /// <summary>Partícula más cercana a un punto (para agarrar el cable).</summary>
+        public int NearestPoint(Vector3 world)
+        {
+            int best = 0;
+            float bd = float.MaxValue;
+            for (int i = 2; i < _pos.Length - 2; i++)
+            {
+                float d = (_pos[i] - world).sqrMagnitude;
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        public void Grab(int index, Vector3 target)
+        {
+            _grabbed = index;
+            _grabTarget = target;
+            if (_asleep) WakeUp();
+        }
+
+        public void Release() => _grabbed = -1;
+
+        private void LateUpdate()
+        {
+            if (_pos == null || A == null || B == null) return;
+            if (_asleep && !Moved()) return;
+            if (_asleep) WakeUp();
+
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            int sub = 2;
+            float h = dt / sub;
+            float moved = 0f;
+            for (int k = 0; k < sub; k++) moved += Simulate(h);
+
+            BuildMesh(false);
+            if (_grabbed < 0 && moved < 1e-5f) _calm++; else _calm = 0;
+            if (_calm > 20)
+            {
+                _asleep = true;
+                BuildMesh(true);
+            }
+        }
+
+        private bool Moved()
+        {
+            return (EndA(out _) - _pos[0]).sqrMagnitude > 1e-8f || (EndB(out _) - _pos[_pos.Length - 1]).sqrMagnitude > 1e-8f;
+        }
+
+        // Cada punta sale perpendicular al frente del aparato: la primera partícula sobre el tornillo y la segunda
+        // un poco hacia afuera, ambas fijas.
+        private Vector3 EndA(out Vector3 lead) => End(A, out lead);
+        private Vector3 EndB(out Vector3 lead) => End(B, out lead);
+
+        private static Vector3 End(Terminal t, out Vector3 lead)
+        {
+            Vector3 outward = -t.Owner.transform.forward;
+            Vector3 p = t.transform.position + outward * 0.003f;
+            lead = p + outward * 0.01f;
+            return p;
+        }
+
+        private float Simulate(float h)
+        {
+            int n = _pos.Length;
+            float moved = 0f;
+            const float damping = 0.96f;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 v = (_pos[i] - _prev[i]) * damping;
+                _prev[i] = _pos[i];
+                _pos[i] += v + Gravity * (h * h);
+                moved += v.sqrMagnitude;
+            }
+
+            Vector3 a = EndA(out Vector3 la), b = EndB(out Vector3 lb);
+            var ducts = CableDucts.Active;
+            Transform space = ducts != null ? ducts.transform : null;
+            for (int it = 0; it < Iterations; it++)
+            {
+                _pos[0] = a; _pos[1] = la;
+                _pos[n - 1] = b; _pos[n - 2] = lb;
+                if (_grabbed > 1 && _grabbed < n - 2) _pos[_grabbed] = _grabTarget;
+
+                for (int i = 0; i < n - 1; i++)
+                {
+                    Vector3 d = _pos[i + 1] - _pos[i];
+                    float len = d.magnitude;
+                    if (len < 1e-7f) continue;
+                    // Cuerda: no se estira, pero sí puede quedar floja.
+                    if (len <= _rest) continue;
+                    Vector3 corr = d * (0.5f * (len - _rest) / len);
+                    bool fixA = i <= 1 || i == _grabbed, fixB = i + 1 >= n - 2 || i + 1 == _grabbed;
+                    if (fixA && fixB) continue;
+                    if (fixA) _pos[i + 1] -= corr * 2f;
+                    else if (fixB) _pos[i] += corr * 2f;
+                    else { _pos[i] += corr; _pos[i + 1] -= corr; }
+                }
+
+                if (space != null && it % 4 == 3) Collide(space, ducts);
+            }
+            if (space != null) Collide(space, ducts);
+            _pos[0] = a; _pos[1] = la;
+            _pos[n - 1] = b; _pos[n - 2] = lb;
+            return moved;
+        }
+
+        /// <summary>Placa, canaletas y piezas, en coordenadas locales del gabinete.</summary>
+        private void Collide(Transform space, CableDucts ducts)
+        {
+            float plate = ducts.PlateZ - _radius;
+            for (int i = 2; i < _pos.Length - 2; i++)
+            {
+                if (i == _grabbed) continue;
+                Vector3 p = space.InverseTransformPoint(_pos[i]);
+                Vector3 q = p;
+                if (q.z > plate) q.z = plate;
+                if (_duct[i].on)
+                {
+                    // Tramo dentro de la canaleta: queda adentro (como con la tapa puesta).
+                    q = Vector3.Max(_duct[i].min, Vector3.Min(_duct[i].max, q));
+                }
+                else if (ducts.DuctBox(q, _radius, out Vector3 dmin, out Vector3 dmax))
+                {
+                    q.x = Mathf.Clamp(q.x, dmin.x, dmax.x);
+                    q.y = Mathf.Clamp(q.y, dmin.y, dmax.y);
+                    q.z = Mathf.Min(q.z, dmax.z);
+                }
+                else
+                {
+                    // Por encima de las piezas: se empuja hacia el frente (hacia la cámara).
+                    foreach (var (min, max) in _obstacles)
+                    {
+                        if (q.x > min.x - _radius && q.x < max.x + _radius && q.y > min.y - _radius && q.y < max.y + _radius
+                            && q.z > min.z - _radius && q.z < max.z)
+                            q.z = min.z - _radius;
+                    }
+                }
+                if (q != p) _pos[i] = space.TransformPoint(q);
+            }
+        }
+
+        private void CollectObstacles()
+        {
+            _obstacles.Clear();
+            var ducts = CableDucts.Active;
+            if (ducts == null) return;
+            var space = ducts.transform;
+            foreach (var piece in FindObjectsByType<DinMountable>(FindObjectsSortMode.None))
+            {
+                if (!piece.IsMounted) continue;
+                var rs = piece.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                Bounds wb = rs[0].bounds;
+                foreach (var r in rs) wb.Encapsulate(r.bounds);
+                Vector3 c0 = space.InverseTransformPoint(wb.min), c1 = space.InverseTransformPoint(wb.max);
+                _obstacles.Add((Vector3.Min(c0, c1), Vector3.Max(c0, c1)));
+            }
+        }
+
+        private void BuildMesh(bool withCollider)
+        {
+            var mesh = WireMeshBuilder.Tube(_pos, _radius, 8, transform);
+            var filter = GetComponent<MeshFilter>();
+            var col = GetComponent<MeshCollider>();
+            var old = filter.sharedMesh;
+            filter.sharedMesh = mesh;
+            // La malla del collider se actualiza solo cuando el cable queda quieto (es cara de recalcular).
+            if (withCollider)
+            {
+                if (col == null) col = gameObject.AddComponent<MeshCollider>();
+                var oldCol = col.sharedMesh;
+                col.sharedMesh = mesh;
+                if (oldCol != null && oldCol != old) Destroy(oldCol);
+            }
+            if (old != null && (col == null || col.sharedMesh != old)) Destroy(old);
         }
 
         /// <summary>
@@ -163,6 +393,8 @@ namespace Tablero.Board
         private void OnDestroy()
         {
             var filter = GetComponent<MeshFilter>();
+            var col = GetComponent<MeshCollider>();
+            if (col != null && col.sharedMesh != null && (filter == null || col.sharedMesh != filter.sharedMesh)) Destroy(col.sharedMesh);
             if (filter != null && filter.sharedMesh != null) Destroy(filter.sharedMesh);
             if (AllWires.Remove(this)) Removed?.Invoke(this);
         }

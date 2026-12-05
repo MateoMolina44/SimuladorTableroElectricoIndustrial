@@ -26,7 +26,7 @@ namespace Tablero.Player
         [SerializeField] private Transform _board;          // centro del tablero; su +Y local es "arriba" en pantalla
         [SerializeField] private Vector2 _boardHalfSize = new Vector2(0.4f, 0.5f);
         [SerializeField] private List<CameraZone> _zones = new List<CameraZone>();
-        [SerializeField, Range(0f, 30f)] private float _tiltDeg = 12f;
+        [SerializeField, Range(0f, 30f)] private float _tiltDeg = 0f;
         [SerializeField] private float _minSpan = 0.08f;
         [SerializeField] private float _maxSpan = 2.2f;
         [SerializeField] private float _smoothing = 10f;
@@ -44,8 +44,10 @@ namespace Tablero.Player
         private float _goalSpan;
         private Vector3 _lastMouse;
 
-        private Vector3 Normal => _board != null ? _board.forward * -1f : Vector3.up;   // el frente del tablero
-        private Vector3 Up => _board != null ? _board.up : Vector3.forward;
+        // Vista cenital pura: la normal es el "arriba" del mundo y la parte de arriba de la pantalla es +Z del mundo
+        // (lejos del jugador). El tablero puede estar girado sobre la mesa; la cámara no gira con él.
+        private static Vector3 Normal => Vector3.up;
+        private static Vector3 Up => Vector3.forward;
 
         private void Start()
         {
@@ -56,7 +58,12 @@ namespace Tablero.Player
         public void Overview(bool instant = false)
         {
             float aspect = _camera != null ? _camera.aspect : 16f / 9f;
-            float span = Mathf.Max(_boardHalfSize.x * 2f, _boardHalfSize.y * 2f * aspect) * 1.08f;
+            // Extensión del tablero en los ejes de la pantalla (X del mundo = ancho, Z del mundo = alto).
+            Vector3 ex = _board != null ? _board.right * _boardHalfSize.x : Vector3.right * _boardHalfSize.x;
+            Vector3 ey = _board != null ? _board.up * _boardHalfSize.y : Vector3.forward * _boardHalfSize.y;
+            float w = 2f * (Mathf.Abs(ex.x) + Mathf.Abs(ey.x));
+            float h = 2f * (Mathf.Abs(ex.z) + Mathf.Abs(ey.z));
+            float span = Mathf.Max(w, h * aspect) * 1.08f;
             FocusOn(_board != null ? _board.position : Vector3.zero, span, instant);
         }
 

@@ -213,6 +213,27 @@ def build_vfd(col):
     return m.root
 
 
+def build_duct(col, name, L):
+    """Canaleta ranurada de 40 × 40 mm y largo L mm (eje X), genérica.
+    Base contra la placa (+Y), paredes laterales con dedos separados por ranuras para sacar los cables,
+    y tapa ("Cover") aparte que se coloca al terminar el cableado. El centro de la sección es el origen."""
+    m = Model(name, col)
+    g = M["grey"]
+    m.box("Base", L, 2, 40, 0, 19, 0, g, bevel=0.3)
+    pitch, finger = 10.0, 6.0
+    n = int(L // pitch)
+    x0 = -L / 2 + (L - n * pitch) / 2 + pitch / 2
+    for side, z in (("L", 19), ("R", -19)):
+        # Franja maciza inferior y dedos hacia el frente (-Y), con la punta levemente ensanchada.
+        m.box(f"Wall_{side}", L, 12, 2, 0, 12, z, g, bevel=0.2)
+        for i in range(n):
+            x = x0 + i * pitch
+            m.box(f"Finger_{side}{i}", finger, 28, 2, x, -6, z, g, bevel=0.2)
+            m.box(f"Tip_{side}{i}", finger, 2.5, 3.2, x, -19, z - (0.6 if z > 0 else -0.6), g, bevel=0.3)
+    cover = m.box("Cover", L, 2, 43, 0, -21.5, 0, g, bevel=0.4)
+    return m.root
+
+
 def build_fuse_holder(col):
     """Portafusible seccionable DIN (18 × 85 × 60 mm) con cartucho de vidrio visible."""
     W, H, D = 18, 85, 60
@@ -316,6 +337,8 @@ BUILDERS = {
     "OutputStrip": lambda c: build_terminal_strip(c, "OutputStrip", ["U", "V", "W", "PE"]),
     "Motor": build_motor,
     "VFD": build_vfd,
+    "CableDuct_H": lambda c: build_duct(c, "CableDuct_H", 680),
+    "CableDuct_V": lambda c: build_duct(c, "CableDuct_V", 560),
 }
 
 

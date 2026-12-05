@@ -17,7 +17,22 @@ namespace Tablero.Board
         [SerializeField] private float _ductZ = 0.08f;                       // centro de la canaleta (Z local)
         [SerializeField] private float _halfSize = 0.02f;
 
-        private void Awake() => Active = this;
+        private readonly List<GameObject> _covers = new List<GameObject>();
+
+        private void Awake()
+        {
+            Active = this;
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Cover")) _covers.Add(t.gameObject);
+            // Mientras se cablea las canaletas van destapadas.
+            SetCovers(false);
+        }
+
+        /// <summary>Pone o saca las tapas de todas las canaletas.</summary>
+        public void SetCovers(bool on)
+        {
+            foreach (var c in _covers) if (c != null) c.SetActive(on);
+        }
 
         private void OnDestroy()
         {
@@ -33,6 +48,41 @@ namespace Tablero.Board
             _halfSize = halfSize;
         }
 #endif
+
+        /// <summary>Cara de la placa de montaje (Z local): los cables no pueden pasar más allá.</summary>
+        public float PlateZ => _ductZ + _halfSize;
+
+        /// <summary>
+        /// Si el punto (local) está dentro de una canaleta, devuelve la caja interior (local) en la que tiene que
+        /// quedarse un conductor de radio <paramref name="r"/>.
+        /// </summary>
+        public bool DuctBox(Vector3 p, float r, out Vector3 min, out Vector3 max)
+        {
+            float h = _halfSize - r;
+            float left = _columns[0] - _halfSize, right = _columns[_columns.Length - 1] + _halfSize;
+            float top = Mathf.Max(_rows), bottom = Mathf.Min(_rows);
+            min = max = default;
+            if (Mathf.Abs(p.z - _ductZ) > _halfSize + 0.004f) return false;
+            foreach (var row in _rows)
+            {
+                if (Mathf.Abs(p.y - row) <= _halfSize && p.x >= left && p.x <= right)
+                {
+                    min = new Vector3(left + r, row - h, _ductZ - h - 0.004f);
+                    max = new Vector3(right - r, row + h, _ductZ + h);
+                    return true;
+                }
+            }
+            foreach (var col in _columns)
+            {
+                if (Mathf.Abs(p.x - col) <= _halfSize && p.y >= bottom && p.y <= top)
+                {
+                    min = new Vector3(col - h, bottom - _halfSize + r, _ductZ - h - 0.004f);
+                    max = new Vector3(col + h, top + _halfSize - r, _ductZ + h);
+                    return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>Recorrido del cable entre dos bornes, en coordenadas de mundo.</summary>
         public List<Vector3> Route(Terminal a, Terminal b, int lane)

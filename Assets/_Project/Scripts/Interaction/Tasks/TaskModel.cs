@@ -218,7 +218,7 @@ namespace Tablero.Interaction.Tasks
                     var def = c.Factory.Catalog.FirstOrDefault(d => d.Id == defId);
                     if (def != null && c.SuggestSlot(rail, def.WidthM, out float center)) t.PlaceCenter = center;
                     t.Focus = c.Rails[rail].transform.position;
-                    t.FocusSpan = 0.5f;
+                    t.FocusSpan = 0.9f;   // el riel entero (queda vertical en pantalla)
                     return t;
                 },
             };
