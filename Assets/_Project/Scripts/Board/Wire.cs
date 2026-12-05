@@ -140,7 +140,21 @@ namespace Tablero.Board
         public void Rebuild()
         {
             _radius = Mathf.Sqrt(SectionMm2 / Mathf.PI) * 0.001f + 0.0008f; // cobre + aislación
-            var path = BuildPath(A, B);
+            InitFrom(BuildPath(A, B), Slack);
+        }
+
+        /// <summary>El cable conserva el recorrido que le dio el usuario al llevarlo (cuerda en la mano).</summary>
+        public void AdoptPath(IReadOnlyList<Vector3> path)
+        {
+            if (path == null || path.Count < 4) return;
+            var pts = new List<Vector3>(path);
+            pts[0] = EndA(out Vector3 la); pts[1] = la;
+            pts[pts.Count - 1] = EndB(out Vector3 lb); pts[pts.Count - 2] = lb;
+            InitFrom(pts, 1.04f);
+        }
+
+        private void InitFrom(IReadOnlyList<Vector3> path, float slack)
+        {
             LengthM = 0f;
             for (int i = 1; i < path.Count; i++) LengthM += Vector3.Distance(path[i - 1], path[i]);
 
@@ -161,7 +175,7 @@ namespace Tablero.Board
                 float l = Vector3.Distance(path[seg], path[seg + 1]);
                 _pos[i] = _prev[i] = Vector3.Lerp(path[seg], path[seg + 1], l > 1e-6f ? (d - acc) / l : 0f);
             }
-            _rest = LengthM * Slack / (n - 1);
+            _rest = LengthM * slack / (n - 1);
             _duct = new (bool, Vector3, Vector3)[n];
             var ducts = CableDucts.Active;
             if (ducts != null)
@@ -233,18 +247,12 @@ namespace Tablero.Board
             return (EndA(out _) - _pos[0]).sqrMagnitude > 1e-8f || (EndB(out _) - _pos[_pos.Length - 1]).sqrMagnitude > 1e-8f;
         }
 
-        // Cada punta sale perpendicular al frente del aparato: la primera partícula sobre el tornillo y la segunda
+        // Cada punta entra de costado al borne: la primera partícula sobre el tornillo y la segunda
         // un poco hacia afuera, ambas fijas.
         private Vector3 EndA(out Vector3 lead) => End(A, out lead);
         private Vector3 EndB(out Vector3 lead) => End(B, out lead);
 
-        private static Vector3 End(Terminal t, out Vector3 lead)
-        {
-            Vector3 outward = -t.Owner.transform.forward;
-            Vector3 p = t.transform.position + outward * 0.003f;
-            lead = p + outward * 0.01f;
-            return p;
-        }
+        private static Vector3 End(Terminal t, out Vector3 lead) => CableRope.TerminalEnd(t, out lead);
 
         private float Simulate(float h)
         {

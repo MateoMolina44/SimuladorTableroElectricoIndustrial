@@ -137,8 +137,11 @@ namespace Tablero.Board
             float slotZ = PlateZ - SlotHeight;
             float sx = Mathf.Round(l.x / SlotPitch) * SlotPitch;
 
-            pts.Add(new Vector3(l.x, l.y, l.z - 0.003f));
-            pts.Add(new Vector3(l.x, l.y + dir * 0.012f, l.z - 0.008f));          // sale del borne
+            // Entra de costado al borne (por el agujero, debajo del tornillo), como en un aparato real.
+            float s = up ? 1f : -1f;
+            pts.Add(new Vector3(l.x, l.y + s * 0.004f, l.z + 0.0035f));
+            pts.Add(new Vector3(l.x, l.y + s * 0.016f, l.z + 0.0035f));
+            pts.Add(new Vector3(l.x, l.y + s * 0.016f + dir * 0.006f, l.z - 0.004f));
             pts.Add(new Vector3(sx, wall - dir * 0.012f, Mathf.Lerp(l.z, slotZ, 0.6f)));
             pts.Add(new Vector3(sx, wall - dir * 0.004f, slotZ));                  // frente a la ranura
             pts.Add(new Vector3(sx, wall + dir * 0.006f, slotZ));                  // adentro

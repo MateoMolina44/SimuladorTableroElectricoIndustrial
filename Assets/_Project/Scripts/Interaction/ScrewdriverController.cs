@@ -77,7 +77,8 @@ namespace Tablero.Interaction
             if (Mathf.Approximately(before, after)) return;
 
             Active.SetTorque(after);
-            Active.transform.Rotate(Vector3.up, (after - before) * _degreesPerNm, Space.Self);
+            // El tornillo gira sobre su propio eje: la normal del frente del aparato (sentido horario visto de frente al apretar).
+            Active.transform.Rotate(Active.Owner.transform.forward, (after - before) * _degreesPerNm, Space.World);
             ApplyColor(Active);
         }
 

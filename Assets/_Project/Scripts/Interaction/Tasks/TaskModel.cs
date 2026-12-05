@@ -306,10 +306,11 @@ namespace Tablero.Interaction.Tasks
                     t.Terminals.AddRange(c.WiredTerminals(aliases).Where(x => !TaskContext.TorqueOk(x)));
                     if (t.Terminals.Count > 0)
                     {
-                        var b = new Bounds(t.Terminals[0].transform.position, Vector3.zero);
-                        foreach (var term in t.Terminals) b.Encapsulate(term.transform.position);
-                        t.Focus = b.center;
-                        t.FocusSpan = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z) * 1.6f, 0.3f, 2.2f);
+                        // Zoom al próximo tornillo pendiente (de a uno, en orden de lectura); al ajustarlo pasa al siguiente.
+                        var next = t.Terminals.OrderBy(x => Mathf.Round(x.transform.position.x * 20f))
+                                              .ThenBy(x => x.transform.position.z).First();
+                        t.Focus = next.transform.position;
+                        t.FocusSpan = 0.3f;
                     }
                     return t;
                 },

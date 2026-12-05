@@ -28,6 +28,11 @@ namespace Tablero.Interaction
         private Terminal _first;
         private Terminal _second;
         private LineRenderer _preview;
+        private readonly CableRope _rope = new CableRope { MaxLength = MaxCable };
+        /// <summary>Largo máximo de conductor que se puede desenrollar desde el borne (m).</summary>
+        public const float MaxCable = 1.2f;
+        private Vector3 _hand;
+        public bool AtMaxLength => _state != State.Idle && _rope.AtMax;
         private bool _armedSecond;
 
         private VisualElement _popup;
@@ -102,7 +107,7 @@ namespace Tablero.Interaction
             go.transform.SetParent(transform, false);
             _preview = go.AddComponent<LineRenderer>();
             _preview.sharedMaterial = _wireMaterial;
-            _preview.widthMultiplier = 0.0035f;
+            _preview.widthMultiplier = 0.0036f;
             _preview.numCornerVertices = 3;
             _preview.positionCount = PreviewPoints;
             _preview.enabled = false;
@@ -116,16 +121,29 @@ namespace Tablero.Interaction
         /// </summary>
         private void SetPreview(Terminal to, Vector3 cursor)
         {
-            var ducts = CableDucts.Active;
-            if (ducts != null && _first != null)
+            if (_first == null || _rope.Count < 4) return;
+            Vector3 a = CableRope.TerminalEnd(_first, out Vector3 la);
+            Vector3 b, lb = default;
+            bool pinned = to != null;
+            if (pinned) b = CableRope.TerminalEnd(to, out lb);
+            else b = cursor;
+            // Largo máximo: con todo el cable desenrollado la punta no se aleja más.
+            if (_rope.AtMax && !pinned)
             {
-                var path = to != null ? ducts.Route(_first, to, 0) : ducts.RouteToPoint(_first, cursor, 0);
-                _preview.positionCount = path.Count;
-                _preview.SetPositions(path.ToArray());
-                return;
+                Vector3 prev = _rope.P[_rope.Count - 2];
+                if (Vector3.Distance(prev, b) > _rope.Rest) b = prev + (b - prev).normalized * _rope.Rest;
             }
-            _preview.positionCount = PreviewPoints;
-            SetSag(_first.transform.position, to != null ? to.transform.position : cursor);
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            for (int k = 0; k < 3; k++)
+            {
+                _rope.PayOut();
+                _rope.Step(dt / 3f, a, la, b, lb, pinned);
+            }
+            _preview.positionCount = _rope.Count;
+            for (int i = 0; i < _rope.Count; i++) _preview.SetPosition(i, _rope.P[i]);
+            var c = Wire.RoleColor(GuessRole(_first));
+            if (_rope.AtMax && !pinned) c = Color.Lerp(c, new Color(1f, 0.2f, 0.1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 10f));
+            _preview.startColor = _preview.endColor = c;
         }
 
         private void SetSag(Vector3 a, Vector3 b)
@@ -158,7 +176,7 @@ namespace Tablero.Interaction
                 Hovered = null;
                 return;
             }
-            if (_state == State.Popup) return;
+            if (_state == State.Popup) { SetPreview(_second, _hand); return; }
 
             bool overUi = UiPointerGate.IsOverUi(_ui);
             Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
@@ -171,9 +189,13 @@ namespace Tablero.Interaction
             if (_state == State.PickingSecond)
             {
                 Vector3 cursor = _tools.CameraController.BoardPoint(mouse.position.ReadValue(), out Vector3 bp)
-                    ? bp + Vector3.up * 0.03f
+                    ? bp + Vector3.up * 0.02f
                     : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
-                SetPreview(Hovered, cursor);
+                _hand = cursor;
+                // Solo se engancha al borne si el cable llega (no más allá del largo máximo).
+                var to = Hovered != null && Hovered != _first
+                         && Vector3.Distance(Hovered.transform.position, _first.transform.position) < MaxCable * 0.8f ? Hovered : null;
+                SetPreview(to, cursor);
                 ZoomToReceiver(mouse.position.ReadValue());
             }
 
@@ -209,6 +231,9 @@ namespace Tablero.Interaction
                 _armedSecond = true;
                 _dragging = true;
                 _preview.enabled = true;
+                _rope.InitAt(CableRope.TerminalEnd(_first, out Vector3 lead0), lead0);
+                _rope.Radius = 0.0018f;
+                _rope.CollectObstacles();
                 _preview.startColor = _preview.endColor = Wire.RoleColor(GuessRole(_first));
                 ZoomOutForWire();
             }
@@ -298,7 +323,6 @@ namespace Tablero.Interaction
         private void OpenPopup()
         {
             _state = State.Popup;
-            SetPreview(_second, _second.transform.position);
             float est = Vector3.Distance(_first.transform.position, _second.transform.position) * 1.4f + 0.06f;
             _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
             _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);
@@ -323,7 +347,8 @@ namespace Tablero.Interaction
         {
             _lastSection = Wire.Sections[Mathf.Max(0, _section.index)];
             _lastStrip = (StripLength)_strip.index;
-            Connect(_first, _second, _lastSection, (ConductorRole)_role.index, _lastStrip);
+            var wire = Connect(_first, _second, _lastSection, (ConductorRole)_role.index, _lastStrip);
+            if (_rope.Count >= 4) wire.AdoptPath(_rope.P);   // queda como lo acomodó el usuario
             // Alejar para ver el cable terminado; la guía después acerca al próximo borne.
             Frame(_first.transform.position, _second.transform.position);
             LastConnectedAt = Time.time;
