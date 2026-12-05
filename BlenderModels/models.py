@@ -234,6 +234,87 @@ def build_duct(col, name, L):
     return m.root
 
 
+def build_conveyor(col):
+    """Cinta transportadora chica (160 × 56 mm) para la bahía de cargas del tablero, genérica.
+    La cinta corre a lo largo de X y mira a -Y (hacia la cámara). Rodillos "Roller{i}" (eje Z), tacos "Cleat{i}"
+    que se animan en Unity, y la polea motriz "Drive Pulley" en el extremo -X."""
+    m = Model("Conveyor", col)
+    L, W = 160, 56
+    for side, z in (("L", W / 2 + 3), ("R", -W / 2 - 3)):
+        m.box(f"Side Rail {side}", L + 10, 22, 5, 0, 2, z, M["grey"], bevel=0.8)
+        for x in (-L / 2 + 10, L / 2 - 10):
+            m.box(f"Leg {side}{int(x)}", 8, 14, 6, x, 16, z, M["dark"], bevel=0.6)
+    for i in range(7):
+        x = -L / 2 + 6 + i * (L - 12) / 6
+        m.cyl(f"Roller{i}", 5, W, x, -2, 0, M["chrome"], axis="Z", verts=16, bevel=0.3)
+    m.box("Belt", L, 1.5, W - 2, 0, -7.5, 0, M["black"], bevel=0.3)
+    for i in range(8):
+        m.box(f"Cleat{i}", 3, 2.5, W - 6, -L / 2 + 10 + i * 20, -9.2, 0, M["grey_light"], bevel=0.4)
+    m.cyl("Drive Pulley", 9, W + 8, -L / 2 - 2, -2, 0, M["accent"], axis="Z", verts=24, bevel=0.5)
+    return m.root
+
+
+def build_cargo_box(col):
+    """Caja de cartón chica que viaja sobre la cinta (30 × 30 × 24 mm)."""
+    m = Model("CargoBox", col)
+    m.box("Box", 30, 24, 30, 0, 0, 0, M["cardboard"], bevel=1.0)
+    m.box("Tape", 6, 0.6, 30.4, 0, -12.2, 0, M["tape"], bevel=0)
+    return m.root
+
+
+def build_heater(col):
+    """Calefactor resistivo de la bahía de cargas (120 × 60 mm): tres resistencias "Element{i}" que en Unity se
+    ponen al rojo según la corriente, con rejilla protectora."""
+    m = Model("Heater", col)
+    m.box("Base", 124, 10, 64, 0, 8, 0, M["grey"], bevel=1.0)
+    for i, z in enumerate((-18, 0, 18)):
+        m.cyl(f"Element{i}", 4.5, 104, 0, -2, z, M["element"], axis="X", verts=16, bevel=0.3)
+        for x in (-56, 56):
+            m.box(f"Clamp{i}{x}", 8, 8, 12, x, 0, z, M["chrome"], bevel=0.6)
+    for i in range(9):
+        m.box(f"Guard{i}", 1.6, 1.6, 64, -48 + i * 12, -10, 0, M["chrome"], bevel=0)
+    return m.root
+
+
+def build_fan(col):
+    """Ventilador de 4 palas que va en el eje del motor de la bahía (diámetro 70 mm, eje Y)."""
+    m = Model("Fan", col)
+    hub = m.cyl("Hub", 8, 10, 0, 0, 0, M["dark"], verts=24, bevel=1.0)
+    for i in range(4):
+        b = m.box(f"Blade{i}", 30, 2, 12, 0, 0, 0, M["accent"], bevel=1.0)
+        a = math.radians(i * 90)
+        b.location = (math.cos(a) * 0.020, 0, math.sin(a) * 0.020)
+        b.rotation_euler = (math.radians(20), -a, 0)
+    return m.root
+
+
+def build_grinder_disc(col):
+    """Disco de amoladora con guarda, para el eje del motor de la bahía (diámetro 80 mm, eje Y)."""
+    m = Model("GrinderDisc", col)
+    m.cyl("Disc", 40, 6, 0, 0, 0, M["abrasive"], verts=40, bevel=0.6)
+    m.cyl("Flange", 12, 9, 0, 0, 0, M["chrome"], verts=24, bevel=0.6)
+    m.box("Disc Mark", 30, 7, 4, 18, 0, 0, M["grey_light"], bevel=0)
+    return m.root
+
+
+def build_pump_tank(col):
+    """Bomba centrífuga chica + tanque transparente (eje de la bomba sobre X, mirando a -X).
+    "Water" es una caja que en Unity se escala en X para mostrar el nivel; "Pipe" lleva el agua al tanque."""
+    m = Model("PumpTank", col)
+    m.cyl("Pump Volute", 22, 26, 0, 0, 0, M["red"], axis="X", verts=32, bevel=1.5)
+    m.cyl("Pump Inlet", 8, 20, 0, 0, 26, M["chrome"], verts=16, bevel=0.5)
+    m.box("Pipe", 70, 10, 10, 45, 0, -18, M["chrome"], bevel=1.0)
+    m.box("Tank Back", 76, 4, 76, 115, 14, 0, M["grey_light"], bevel=1.0)
+    for z in (-38, 38):
+        m.box(f"Tank Wall {z}", 76, 30, 3, 115, 0, z, M["grey_light"], bevel=0.6)
+    for x in (77, 153):
+        m.box(f"Tank Side {x}", 3, 30, 76, x, 0, 0, M["grey_light"], bevel=0.6)
+    water = m.box("Water", 70, 26, 70, 115, 0, 0, M["water"], bevel=0)
+    for i in range(4):
+        m.box(f"Tick{i}", 4, 1, 1.4, 79, -15.5, -28 + i * 19, M["black"], bevel=0)
+    return m.root
+
+
 def build_fuse_holder(col):
     """Portafusible seccionable DIN (18 × 85 × 60 mm) con cartucho de vidrio visible."""
     W, H, D = 18, 85, 60
@@ -337,6 +418,12 @@ BUILDERS = {
     "OutputStrip": lambda c: build_terminal_strip(c, "OutputStrip", ["U", "V", "W", "PE"]),
     "Motor": build_motor,
     "VFD": build_vfd,
+    "Conveyor": build_conveyor,
+    "CargoBox": build_cargo_box,
+    "Heater": build_heater,
+    "Fan": build_fan,
+    "GrinderDisc": build_grinder_disc,
+    "PumpTank": build_pump_tank,
     "CableDuct_H": lambda c: build_duct(c, "CableDuct_H", 680),
     "CableDuct_V": lambda c: build_duct(c, "CableDuct_V", 560),
 }

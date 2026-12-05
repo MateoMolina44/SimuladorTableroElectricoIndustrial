@@ -148,8 +148,9 @@ namespace Tablero.EditorTools
             {
                 Rail("DIN Rail 1", rails, new Vector3(0f, 0.21f, front - 0.00375f), railLen, railMat),
                 Rail("DIN Rail 2", rails, new Vector3(0f, -0.09f, front - 0.00375f), railLen, railMat),
-                // Bornera debajo de la última canaleta
-                Rail("Terminal Rail", rails, new Vector3(0f, -0.36f, front - 0.00375f), railLen, railMat),
+                // Bornera debajo de la última canaleta: medio riel (las piezas se encastran desde el extremo -X);
+                // la otra mitad es la bahía de cargas con la máquina.
+                Rail("Terminal Rail", rails, new Vector3(-railLen * 0.25f, -0.36f, front - 0.00375f), railLen * 0.5f, railMat),
             };
 
             devicesRoot = new GameObject("Devices").transform;
@@ -289,7 +290,72 @@ namespace Tablero.EditorTools
             SetField(menu, "_camera", controller);
             SetField(menu, "_styleSheet", AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Tablero.uss"));
 
-            BuildMotor(board);
+            BuildLoadBay(board, rails[rails.Length - 1].transform.parent.parent);
+        }
+
+        /// <summary>
+        /// Bahía de cargas en la placa, al lado de la bornera: motor chico con ventilador, cinta transportadora y
+        /// calefactor (según la tarea se muestra uno u otro), con un cartel.
+        /// </summary>
+        private static void BuildLoadBay(BoardSimulation board, Transform cabinet)
+        {
+            var center = cabinet.Find("Board Center");
+            float front = center != null ? center.localPosition.z : 0f;
+            const float bx = 0.17f, by = -0.36f;
+
+            var bay = new GameObject("Load Bay").transform;
+            bay.SetParent(cabinet, false);
+            bay.localPosition = new Vector3(bx, by, front);
+            var panelMat = Mat("Load Bay Panel", new Color(0.22f, 0.23f, 0.25f), 0.3f);
+            Box("Panel", bay, new Vector3(0f, 0f, -0.0015f), new Vector3(0.27f, 0.17f, 0.003f), panelMat);
+            var stripe = Mat("Load Bay Stripe", new Color(0.95f, 0.75f, 0.1f), 0.3f);
+            Box("Stripe Top", bay, new Vector3(0f, 0.083f, -0.0032f), new Vector3(0.27f, 0.004f, 0.0006f), stripe);
+            Box("Stripe Bottom", bay, new Vector3(0f, -0.083f, -0.0032f), new Vector3(0.27f, 0.004f, 0.0006f), stripe);
+
+            GameObject Place(string model, Vector3 pos, Quaternion extra, float scale)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Models/{model}.fbx");
+                if (prefab == null) return null;
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, bay);
+                go.transform.localPosition = pos;
+                go.transform.localRotation = extra * Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation;
+                go.transform.localScale = Vector3.one * scale;
+                return go;
+            }
+
+            // Motor acostado sobre la placa: patas contra la placa, eje hacia +X (hacia la cinta).
+            var lying = Quaternion.LookRotation(Vector3.left, Vector3.back);
+            var motor = Place("Motor", new Vector3(-0.06f, 0.01f, -0.028f), lying, 0.3f);
+            Transform rotor = motor != null ? DinMountable.FindDeep(motor.transform, "Rotor") : null;
+            GameObject OnShaft(string model, float scale)
+            {
+                if (rotor == null) return null;
+                var go = Place(model, Vector3.zero, lying, scale);
+                if (go == null) return null;
+                go.transform.position = rotor.position;
+                go.transform.SetParent(rotor, true);
+                return go;
+            }
+            var fan = OnShaft("Fan", 0.5f);
+            var disc = OnShaft("GrinderDisc", 0.5f);
+            var pump = Place("PumpTank", new Vector3(-0.006f, 0.01f, -0.02f), Quaternion.identity, 0.8f);
+            var conveyor = Place("Conveyor", new Vector3(0.05f, 0.01f, -0.019f), Quaternion.identity, 0.8f);
+            var heater = Place("Heater", new Vector3(0f, 0.01f, -0.014f), Quaternion.identity, 0.9f);
+            var box = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/CargoBox.fbx");
+
+            var labelGo = new GameObject("Label");
+            labelGo.transform.SetParent(bay, false);
+            labelGo.transform.localPosition = new Vector3(0f, -0.068f, -0.004f);
+            // Que se lea derecho desde la cámara cenital (arriba de la pantalla = +Z del mundo).
+            labelGo.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            var label = labelGo.AddComponent<TextMesh>();
+            label.anchor = TextAnchor.MiddleCenter;
+            label.characterSize = 0.0016f;
+            label.fontSize = 64;
+            label.color = new Color(0.95f, 0.8f, 0.2f);
+
+            var loadBay = bay.gameObject.AddComponent<LoadBay>();
+            loadBay.EditorSetup(board, motor, rotor, fan, conveyor, heater, disc, pump, box, 0.8f, label);
         }
 
         /// <summary>Motor de la carga apoyado en la mesa, a la derecha del tablero, con su cable de alimentación.</summary>

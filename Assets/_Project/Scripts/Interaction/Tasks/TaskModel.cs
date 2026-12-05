@@ -17,6 +17,8 @@ namespace Tablero.Interaction.Tasks
         public Difficulty Difficulty;
         /// <summary>Una línea para el menú.</summary>
         public string Summary;
+        /// <summary>Qué máquina se ve en la bahía de cargas del tablero.</summary>
+        public Tablero.Board.LoadKind Load = Tablero.Board.LoadKind.Motor;
         /// <summary>El problema contado como un pedido real, con los datos necesarios.</summary>
         public string Problem;
         /// <summary>Conceptos que se aprenden: (término, explicación corta).</summary>

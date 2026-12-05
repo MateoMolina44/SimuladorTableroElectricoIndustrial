@@ -130,6 +130,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition ProtectLoad() => new TaskDefinition
         {
             Id = "b1-proteger-carga",
+            Load = LoadKind.Grinder,
             Title = "Proteger una máquina trifásica",
             Difficulty = Difficulty.Basico,
             Summary = "Elegir y conectar un termomagnético para una amoladora de 3 kW.",
@@ -175,6 +176,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition ResidualProtection() => new TaskDefinition
         {
             Id = "b2-diferencial",
+            Load = LoadKind.Grinder,
             Title = "Proteger a las personas con un diferencial",
             Difficulty = Difficulty.Basico,
             Summary = "Agregar un interruptor diferencial antes del termomagnético y probarlo.",
@@ -230,6 +232,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition DirectOnLine() => new TaskDefinition
         {
             Id = "b3-arranque-directo",
+            Load = LoadKind.Pump,
             Title = "Arranque de motor con pulsadores",
             Difficulty = Difficulty.Basico,
             Summary = "Contactor con marcha, parada, autorretención y luz piloto.",
@@ -407,6 +410,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition ThermalRelaySetting() => new TaskDefinition
         {
             Id = "i2-rele-termico",
+            Load = LoadKind.Pump,
             Title = "Arranque con relé térmico",
             Difficulty = Difficulty.Intermedio,
             Summary = "Arranque directo completo con relé térmico ajustado y prueba de sobrecarga.",
@@ -473,6 +477,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition HotSpot() => new TaskDefinition
         {
             Id = "i3-punto-caliente",
+            Load = LoadKind.Pump,
             Title = "Encontrar un borne flojo",
             Difficulty = Difficulty.Intermedio,
             Summary = "Diagnosticar un punto caliente con las temperaturas y el destornillador.",
@@ -509,6 +514,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition ShortCircuit() => new TaskDefinition
         {
             Id = "i4-cortocircuito",
+            Load = LoadKind.Pump,
             Title = "Un cortocircuito al energizar",
             Difficulty = Difficulty.Intermedio,
             Summary = "Diagnosticar un disparo magnético y rehacer un cable mal pelado.",
@@ -554,6 +560,7 @@ namespace Tablero.Interaction.Tasks
         private static TaskDefinition FrequencyDrive() => new TaskDefinition
         {
             Id = "a1-variador",
+            Load = LoadKind.Conveyor,
             Title = "Cinta transportadora con variador",
             Difficulty = Difficulty.Avanzado,
             Summary = "Cablear y parametrizar un variador de frecuencia para velocidad y rampas.",

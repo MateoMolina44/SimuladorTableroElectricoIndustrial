@@ -92,6 +92,7 @@ namespace Tablero.Interaction
             if (task != null)
             {
                 _runner.Load(task, rails);
+                FindFirstObjectByType<LoadBay>()?.SetMode(task.Load);
                 if (_placement != null)
                 {
                     _placement.Suggest = def =>
