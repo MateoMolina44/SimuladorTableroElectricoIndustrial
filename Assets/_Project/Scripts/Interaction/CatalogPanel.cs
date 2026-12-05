@@ -80,6 +80,7 @@ namespace Tablero.Interaction
             AddToolButton("1  Mano", ToolKind.Hand);
             AddToolButton("2  Destornillador", ToolKind.Screwdriver);
             AddToolButton("3  Cable", ToolKind.Wire);
+            AddToolButton("4  Multímetro", ToolKind.Multimeter);
             _paramsButton = new Button(() => { _paramsVisible = !_paramsVisible; }) { text = "Parámetros" };
             _paramsButton.AddToClassList("tb-tool");
             _toolbar.Add(_paramsButton);
@@ -341,6 +342,7 @@ namespace Tablero.Interaction
             {
                 ToolKind.Hand => "Clic en el catálogo y clic en un riel para encastrar · Arrastrá piezas montadas · Supr elimina · Energizado: clic opera palancas y pulsadores",
                 ToolKind.Screwdriver => "Mantené clic sobre un tornillo para ajustar · Shift + clic afloja · Verde = bien ajustado",
+                ToolKind.Multimeter => "Tensión: clic en un borne (punta roja) y en otro (punta negra) · Pinza: clic en un cable para medir su corriente",
                 _ => "Clic en un borne y luego en otro para tender un cable",
             };
         }

@@ -30,6 +30,8 @@ namespace Tablero.Board.Circuit
         public readonly HashSet<string> DrivesRunning = new HashSet<string>();
         /// <summary>Variadores con orden de marcha pero sin las 3 fases de entrada.</summary>
         public readonly HashSet<string> DrivesUnpowered = new HashSet<string>();
+        /// <summary>Qué llega a cada borne ("Q1.1" → L1, N, …): lo que mide el multímetro.</summary>
+        public readonly Dictionary<string, Source> TerminalSources = new Dictionary<string, Source>();
     }
 
     /// <summary>
@@ -65,6 +67,11 @@ namespace Tablero.Board.Circuit
                 coils = next;
             }
             result.CoilsOn.UnionWith(coils);
+            foreach (var d in snap.Devices)
+            {
+                foreach (var l in d.Top) result.TerminalSources[d.T(l)] = g.SourcesOf(d.T(l));
+                foreach (var l in d.Bottom) result.TerminalSources[d.T(l)] = g.SourcesOf(d.T(l));
+            }
             foreach (var d in snap.Devices.Where(d => d.Kind == ComponentKind.FrequencyDrive))
             {
                 var st = DriveStatus(g, d);

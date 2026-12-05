@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace Tablero.Interaction
 {
-    public enum ToolKind { Hand, Screwdriver, Wire }
+    public enum ToolKind { Hand, Screwdriver, Wire, Multimeter }
 
     /// <summary>Herramienta activa sobre la mesa. Teclas 1 = mano, 2 = destornillador, 3 = cable.</summary>
     public sealed class ToolSelector : MonoBehaviour
@@ -25,6 +25,7 @@ namespace Tablero.Interaction
             if (kb.digit1Key.wasPressedThisFrame) Select(ToolKind.Hand);
             else if (kb.digit2Key.wasPressedThisFrame) Select(ToolKind.Screwdriver);
             else if (kb.digit3Key.wasPressedThisFrame) Select(ToolKind.Wire);
+            else if (kb.digit4Key.wasPressedThisFrame) Select(ToolKind.Multimeter);
         }
 
         public void Select(ToolKind tool)
