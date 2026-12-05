@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tablero.Board;
+using Tablero.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -46,6 +48,53 @@ namespace Tablero.Interaction
         public Terminal Hovered { get; private set; }
         public Terminal First => _first;
         public bool PopupOpen => _state == State.Popup;
+
+        /// <summary>Borne al que debería ir el cable que se tomó en <c>first</c> (lo da la guía); null si no se sabe.</summary>
+        public Func<Terminal, Terminal> ExpectedReceiver;
+        /// <summary>Momento del último cable conectado (la guía espera antes de ir al siguiente).</summary>
+        public float LastConnectedAt { get; private set; } = -10f;
+
+        // Zoom automático de cada conexión: acercar al emisor (lo hace la guía) → alejar al tomar el cable →
+        // acercar al receptor cuando el cursor llega → alejar para ver el cable terminado.
+        private const float NearSpan = 0.3f;
+        private const float ReceiverPx = 110f;
+        private bool _receiverZoomed;
+
+        private TableCamera Cam => _tools.CameraController;
+
+        private void ZoomOutForWire()
+        {
+            _receiverZoomed = false;
+            var to = ExpectedReceiver?.Invoke(_first);
+            if (to != null)
+            {
+                Frame(_first.transform.position, to.transform.position);
+                return;
+            }
+            Cam.ZoomAt(_first.transform.position, Mathf.Max(Cam.Span * 1.8f, 0.7f));
+        }
+
+        private void ZoomToReceiver(Vector2 mouse)
+        {
+            if (_receiverZoomed || _first == null) return;
+            var to = ExpectedReceiver?.Invoke(_first);
+            Terminal target = null;
+            if (to != null)
+            {
+                Vector3 sp = Cam.Camera.WorldToScreenPoint(to.transform.position);
+                if (sp.z > 0f && Vector2.Distance(mouse, sp) < ReceiverPx) target = to;
+            }
+            else if (Hovered != null && Hovered != _first) target = Hovered;
+            if (target == null || Cam.Span <= NearSpan * 1.1f) return;
+            _receiverZoomed = true;
+            Cam.ZoomAt(target.transform.position, NearSpan);
+        }
+
+        private void Frame(Vector3 a, Vector3 b)
+        {
+            float span = Mathf.Clamp(Vector3.Distance(a, b) * 1.9f + 0.15f, 0.4f, 2.2f);
+            Cam.FocusOn((a + b) * 0.5f, span);
+        }
 
         private void Awake()
         {
@@ -125,6 +174,7 @@ namespace Tablero.Interaction
                     ? bp + Vector3.up * 0.03f
                     : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
                 SetPreview(Hovered, cursor);
+                ZoomToReceiver(mouse.position.ReadValue());
             }
 
             if (!overUi && Keyboard.current.deleteKey.wasPressedThisFrame
@@ -160,6 +210,7 @@ namespace Tablero.Interaction
                 _dragging = true;
                 _preview.enabled = true;
                 _preview.startColor = _preview.endColor = Wire.RoleColor(GuessRole(_first));
+                ZoomOutForWire();
             }
             else if (_state == State.PickingSecond)
             {
@@ -273,6 +324,9 @@ namespace Tablero.Interaction
             _lastSection = Wire.Sections[Mathf.Max(0, _section.index)];
             _lastStrip = (StripLength)_strip.index;
             Connect(_first, _second, _lastSection, (ConductorRole)_role.index, _lastStrip);
+            // Alejar para ver el cable terminado; la guía después acerca al próximo borne.
+            Frame(_first.transform.position, _second.transform.position);
+            LastConnectedAt = Time.time;
             Cancel();
         }
     }

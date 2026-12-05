@@ -207,7 +207,9 @@ namespace Tablero.Interaction.Tasks
             }
             _hint.style.display = _hintOpen && !string.IsNullOrEmpty(step.Hint) ? DisplayStyle.Flex : DisplayStyle.None;
             bool hasFocus = Desired(out Vector3 fp, out float fs);
-            _showButton.SetEnabled(hasFocus);
+            _showButton.SetEnabled(hasFocus || _runner.CurrentTarget?.Focus != null);
+            // Mientras se lleva un cable (o recién conectado) manda el control de cables; al volver, re-enfocar.
+            if (!hasFocus) _lastFocus = null;
             // Zoom automático: cuando el objetivo cambia (paso nuevo, siguiente cable, o se agarró la punta del cable).
             if (hasFocus && (_lastFocus == null || Vector3.Distance(fp, _lastFocus.Value) > 0.03f
                              || Mathf.Abs(fs - _lastSpan) > 0.05f))
@@ -268,18 +270,10 @@ namespace Tablero.Interaction.Tasks
             {
                 if (_wires == null) _wires = FindFirstObjectByType<WireController>();
                 Vector3 a = t.WireFrom.transform.position, b = t.WireTo.transform.position;
-                if (_wires == null || _wires.First == null)
-                {
-                    point = a;
-                    span = 0.35f;
-                }
-                else
-                {
-                    Vector3 from = _wires.First.transform.position;
-                    Vector3 to = _wires.First == t.WireTo ? a : b;
-                    point = (from + to) * 0.5f;
-                    span = Mathf.Clamp(Vector3.Distance(from, to) * 1.9f + 0.15f, 0.35f, 2.2f);
-                }
+                // El cable lo maneja WireController (alejar al tomarlo, acercar al receptor, alejar al conectar).
+                if (_wires != null && (_wires.First != null || Time.time - _wires.LastConnectedAt < 1.2f)) return false;
+                point = a;          // acercar al emisor
+                span = 0.3f;
                 return true;
             }
             if (t.Focus == null) return false;

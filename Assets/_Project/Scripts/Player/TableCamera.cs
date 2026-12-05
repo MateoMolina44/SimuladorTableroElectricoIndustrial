@@ -86,6 +86,17 @@ namespace Tablero.Player
             }
         }
 
+        /// <summary>
+        /// Zoom a <paramref name="span"/> manteniendo <paramref name="point"/> en el mismo lugar de la pantalla
+        /// (si está bajo el cursor, sigue bajo el cursor).
+        /// </summary>
+        public void ZoomAt(Vector3 point, float span)
+        {
+            float s = Mathf.Clamp(span, _minSpan, _maxSpan);
+            _goalTarget = ClampToBoard(point + (_goalTarget - point) * (s / Mathf.Max(_goalSpan, 1e-4f)));
+            _goalSpan = s;
+        }
+
         private void Update()
         {
             var mouse = Mouse.current;

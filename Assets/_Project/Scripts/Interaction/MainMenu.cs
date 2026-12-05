@@ -102,7 +102,7 @@ namespace Tablero.Interaction
                     };
                 }
                 var wires = FindFirstObjectByType<WireController>();
-                if (wires != null) wires.Recommend = _runner.Recommend;
+                if (wires != null) wires.Recommend = _runner.Recommend; if (wires != null) wires.ExpectedReceiver = f => { var t = _runner.CurrentTarget; if (t == null || t.WireFrom == null || t.WireTo == null) return null; return f == t.WireFrom ? t.WireTo : f == t.WireTo ? t.WireFrom : null; };
                 _catalog.ShowNeededParts();
                 _guide.ShowProblem(true);
             }
