@@ -65,7 +65,7 @@ namespace Tablero.Interaction
                 P("Multímetro (4)", "Mide tensión entre dos bornes o, con la pinza, la corriente de un cable.", Tool(3)),
                 P("Parámetros", "Cambia la carga, el largo del cable, la temperatura y la sección del alimentador, y muestra la coordinación.", Tool(4)),
                 P("Energizar", "Da tensión al tablero. Recién ahí funcionan los pulsadores, la máquina y las protecciones. Para modificar algo, desenergizá.", Tool(5)),
-                P("¡Listo!", "F1 vuelve al menú en cualquier momento. Ahora seguí los pasos de la guía.", _ => default),
+                P("¡Listo!", "Escape abre las opciones (ahí podés repetir este tutorial o volver al menú). Ahora seguí los pasos de la guía.", _ => default),
             };
 
             _shade = new VisualElement { name = "tutorial-shade" };   // además frena los clics al juego

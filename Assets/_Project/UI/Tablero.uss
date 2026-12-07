@@ -784,3 +784,7 @@
 #tutorial-count { font-size: 11px; color: rgb(160, 160, 160); }
 #tutorial-title { font-size: 20px; -unity-font-style: bold; margin: 4px 0; }
 #tutorial-text { font-size: 14px; white-space: normal; }
+
+/* ---------- Opciones (Escape) ---------- */
+#pause-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; }
+#pause-card { width: 340px; padding: 18px; background-color: rgb(10, 10, 10); color: rgb(255, 255, 255); border-width: 1px; border-color: rgba(255, 255, 255, 0.5); border-radius: 10px; }

@@ -304,7 +304,7 @@ namespace Tablero.Interaction
             var cam = _tools.CameraController;
             bool board = _tools.InBoardView;
             Show(_toolbar, board);
-            Show(_hint, board);
+            Show(_hint, false);   // las ayudas están en el tutorial
             Show(_focusPrompt, false);
             UpdateTorqueTip(board);
             UpdateStatus(board);

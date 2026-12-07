@@ -28,8 +28,7 @@ namespace Tablero.Interaction
         [SerializeField] private StyleSheet _styleSheet;
 
         private VisualElement _overlay, _fade;
-        private const string TutorialTask = "b3-arranque-directo";
-        private static bool _tutorial;
+        private static bool _tutorialSeen;   // el tutorial aparece solo la primera vez que se juega
 
         private void OnEnable()
         {
@@ -50,7 +49,6 @@ namespace Tablero.Interaction
             home.Add(new Label("Simulador de tablero eléctrico industrial") { name = "menu-subtitle" });
             var card = new VisualElement { name = "menu-card" };
             home.Add(MenuButton("Jugar", () => { home.style.display = DisplayStyle.None; card.style.display = DisplayStyle.Flex; }));
-            home.Add(MenuButton("Tutorial", () => { _tutorial = true; Choose(TutorialTask); }));
             home.Add(MenuButton("Tablero libre", () => Choose(TaskLibrary.SandboxId)));
             home.Add(MenuButton("Salir", Application.Quit));
             _overlay.Add(home);
@@ -128,13 +126,7 @@ namespace Tablero.Interaction
                 var wires = FindFirstObjectByType<WireController>();
                 if (wires != null) wires.Recommend = _runner.Recommend; if (wires != null) wires.ExpectedReceiver = f => { var t = _runner.CurrentTarget; if (t == null || t.WireFrom == null || t.WireTo == null) return null; return f == t.WireFrom ? t.WireTo : f == t.WireTo ? t.WireFrom : null; };
                 _catalog.ShowNeededParts();
-                if (_tutorial)
-                {
-                    _tutorial = false;
-                    _guide.Begin();
-                    gameObject.AddComponent<Tutorial>().Init(_catalog.GetComponent<UIDocument>(), _catalog);
-                }
-                else _guide.ShowProblem(true);
+                _guide.ShowProblem(true);
             }
             else
             {
@@ -142,6 +134,21 @@ namespace Tablero.Interaction
                 _catalog.ShowNeededParts();
             }
             if (_camera != null) _camera.Overview(true);
+
+            gameObject.AddComponent<PauseMenu>().Init(_catalog.GetComponent<UIDocument>(), _placement,
+                () => Choose(id), () => Choose(null), ShowTutorial);
+
+            if (_tutorialSeen) yield break;
+            // Al empezar a jugar (después de la tarjeta del problema) se explica la interfaz.
+            while (task != null && !_runner.Started) yield return null;
+            ShowTutorial();
+        }
+
+        private void ShowTutorial()
+        {
+            _tutorialSeen = true;
+            if (GetComponent<Tutorial>() == null)
+                gameObject.AddComponent<Tutorial>().Init(_catalog.GetComponent<UIDocument>(), _catalog);
         }
 
         private void Update()

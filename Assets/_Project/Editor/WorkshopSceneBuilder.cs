@@ -115,10 +115,12 @@ namespace Tablero.EditorTools
             body.SetParent(root, false);
             float hd = CabD * 0.5f;
             Box("Back", body, new Vector3(0f, 0f, hd - Wall * 0.5f), new Vector3(CabW, CabH, Wall), cabinetMat);
-            Box("Left", body, new Vector3(-CabW * 0.5f + Wall * 0.5f, 0f, 0f), new Vector3(Wall, CabH, CabD), cabinetMat);
-            Box("Right", body, new Vector3(CabW * 0.5f - Wall * 0.5f, 0f, 0f), new Vector3(Wall, CabH, CabD), cabinetMat);
-            Box("Top", body, new Vector3(0f, CabH * 0.5f - Wall * 0.5f, 0f), new Vector3(CabW, Wall, CabD), cabinetMat);
-            Box("Bottom", body, new Vector3(0f, -CabH * 0.5f + Wall * 0.5f, 0f), new Vector3(CabW, Wall, CabD), cabinetMat);
+            const float sideD = CabD * 0.5f;          // paredes bajas: se ve mejor el interior
+            float sideZ = hd - sideD * 0.5f;
+            Box("Left", body, new Vector3(-CabW * 0.5f + Wall * 0.5f, 0f, sideZ), new Vector3(Wall, CabH, sideD), cabinetMat);
+            Box("Right", body, new Vector3(CabW * 0.5f - Wall * 0.5f, 0f, sideZ), new Vector3(Wall, CabH, sideD), cabinetMat);
+            Box("Top", body, new Vector3(0f, CabH * 0.5f - Wall * 0.5f, sideZ), new Vector3(CabW, Wall, sideD), cabinetMat);
+            Box("Bottom", body, new Vector3(0f, -CabH * 0.5f + Wall * 0.5f, sideZ), new Vector3(CabW, Wall, sideD), cabinetMat);
 
 
             // Placa de montaje
