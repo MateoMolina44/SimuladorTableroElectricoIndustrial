@@ -305,16 +305,17 @@ namespace Tablero.EditorTools
         {
             var center = cabinet.Find("Board Center");
             float front = center != null ? center.localPosition.z : 0f;
-            const float bx = 0.17f, by = -0.36f;
+            const float bx = 0.19f, by = -0.36f;
 
             var bay = new GameObject("Load Bay").transform;
             bay.SetParent(cabinet, false);
             bay.localPosition = new Vector3(bx, by, front);
+            const float bayScale = 1.4f;   // máquina bien visible
             var panelMat = Mat("Load Bay Panel", new Color(0.22f, 0.23f, 0.25f), 0.3f);
-            Box("Panel", bay, new Vector3(0f, 0f, -0.0015f), new Vector3(0.27f, 0.17f, 0.003f), panelMat);
+            Box("Panel", bay, new Vector3(0f, 0f, -0.0015f), new Vector3(0.24f, 0.17f, 0.003f), panelMat);
             var stripe = Mat("Load Bay Stripe", new Color(0.95f, 0.75f, 0.1f), 0.3f);
-            Box("Stripe Top", bay, new Vector3(0f, 0.083f, -0.0032f), new Vector3(0.27f, 0.004f, 0.0006f), stripe);
-            Box("Stripe Bottom", bay, new Vector3(0f, -0.083f, -0.0032f), new Vector3(0.27f, 0.004f, 0.0006f), stripe);
+            Box("Stripe Top", bay, new Vector3(0f, 0.083f, -0.0032f), new Vector3(0.24f, 0.004f, 0.0006f), stripe);
+            Box("Stripe Bottom", bay, new Vector3(0f, -0.083f, -0.0032f), new Vector3(0.24f, 0.004f, 0.0006f), stripe);
 
             GameObject Place(string model, Vector3 pos, Quaternion extra, float scale)
             {
@@ -347,19 +348,9 @@ namespace Tablero.EditorTools
             var heater = Place("Heater", new Vector3(0f, 0.01f, -0.014f), Quaternion.identity, 0.9f);
             var box = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Models/CargoBox.fbx");
 
-            var labelGo = new GameObject("Label");
-            labelGo.transform.SetParent(bay, false);
-            labelGo.transform.localPosition = new Vector3(0f, -0.068f, -0.004f);
-            // Que se lea derecho desde la cámara cenital (arriba de la pantalla = +Z del mundo).
-            labelGo.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-            var label = labelGo.AddComponent<TextMesh>();
-            label.anchor = TextAnchor.MiddleCenter;
-            label.characterSize = 0.0016f;
-            label.fontSize = 64;
-            label.color = new Color(0.95f, 0.8f, 0.2f);
-
+            bay.localScale = Vector3.one * bayScale;
             var loadBay = bay.gameObject.AddComponent<LoadBay>();
-            loadBay.EditorSetup(board, motor, rotor, fan, conveyor, heater, disc, pump, box, 0.8f, label);
+            loadBay.EditorSetup(board, motor, rotor, fan, conveyor, heater, disc, pump, box, 0.8f * bayScale, null);
         }
 
         /// <summary>Motor de la carga apoyado en la mesa, a la derecha del tablero, con su cable de alimentación.</summary>

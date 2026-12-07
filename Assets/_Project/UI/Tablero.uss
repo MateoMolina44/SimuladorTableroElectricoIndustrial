@@ -59,7 +59,7 @@
     color: rgb(150, 155, 162);
 }
 
-#toolbar {
+#toolbar-old {
     flex-direction: row;
     left: 50%;
     translate: -50% 0;
@@ -632,3 +632,81 @@
     color: rgb(170, 210, 255);
     white-space: normal;
 }
+
+/* ---------- Rework del HUD ---------- */
+#guide {
+    left: 0; top: 0; bottom: 0; right: auto;
+    width: 340px;
+    max-height: 100%;
+    border-radius: 0;
+    background-color: rgb(24, 26, 30);
+}
+#guide-step { font-size: 20px; margin-top: 12px; }
+#guide-list { margin-top: 14px; max-height: 100%; flex-shrink: 1; }
+.guide-list-item { font-size: 13px; margin-bottom: 6px; }
+
+#catalog {
+    left: 0; right: 150px; bottom: 0; top: auto;
+    width: auto;
+    height: 25%;
+    border-radius: 0;
+    background-color: rgb(24, 26, 30);
+}
+#catalog-head { flex-direction: row; align-items: center; flex-wrap: wrap; }
+#catalog-title { margin: 0 14px 0 4px; }
+.tb-chip {
+    border-radius: 12px; border-width: 0; padding: 3px 12px; margin: 0 3px;
+    background-color: rgb(50, 53, 60); color: rgb(220, 222, 228);
+}
+.tb-chip--active { background-color: rgb(240, 140, 50); color: rgb(20, 20, 20); }
+#catalog-list { flex-grow: 1; margin-top: 6px; }
+#catalog-list .unity-scroll-view__content-container { flex-direction: row; }
+.tb-card {
+    width: 160px; flex-shrink: 0; margin: 0 4px; padding: 4px;
+    flex-direction: column; align-items: center;
+    background-color: rgb(43, 46, 53); border-width: 2px; border-color: rgba(255, 255, 255, 0.06); border-radius: 6px;
+    color: rgb(235, 236, 238);
+}
+.tb-card:hover { border-color: rgb(240, 140, 50); background-color: rgb(56, 58, 66); }
+.tb-card--needed { border-color: rgba(240, 140, 50, 0.55); }
+#card-picture { width: 140px; flex-grow: 1; -unity-background-scale-mode: scale-to-fit; }
+.tb-card #item-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
+
+#toolbar {
+    position: absolute; right: 8px; top: 0; bottom: 0;
+    justify-content: center;
+}
+#tool-column { position: relative; padding: 4px; }
+.tb-icon {
+    width: 48px; height: 48px; margin: 2px 0; padding: 9px;
+    background-color: rgb(50, 53, 60); border-width: 0; border-radius: 5px; color: rgb(225, 228, 232);
+}
+.tb-icon:hover { background-color: rgb(80, 85, 96); }
+.tb-icon--active { background-color: rgb(240, 140, 50); color: rgb(20, 20, 20); }
+.tb-icon--separated { margin-top: 12px; }
+.hud-icon { flex-grow: 1; }
+#energize.tb-energized { background-color: rgb(200, 40, 30); color: rgb(255, 255, 255); }
+#tool-tip {
+    position: absolute; right: 74px; padding: 4px 10px; border-radius: 4px;
+    background-color: rgb(24, 26, 30); font-size: 12px;
+}
+#current-tool {
+    right: 0; bottom: 0; width: 150px; height: 25%;
+    align-items: center; justify-content: center; border-radius: 0;
+    background-color: rgb(24, 26, 30); color: rgb(240, 140, 50);
+}
+#current-tool .hud-icon { flex-grow: 0; width: 80px; height: 80px; }
+#current-name { margin-top: 8px; -unity-font-style: bold; font-size: 14px; }
+
+.tb-hint {
+    top: 10px; left: 360px; right: 90px; translate: 0 0;
+    white-space: normal; -unity-text-align: middle-center;
+}
+#status { left: 352px; top: 50px; }
+#meter { left: 352px; bottom: 16px; }
+#params { right: 80px; bottom: 16px; }
+#config { bottom: 16px; }
+.tb-with-catalog #meter, .tb-with-catalog #params, .tb-with-catalog #config { bottom: 26%; }
+.tb-with-catalog #catalog { bottom: 0; }
+#current-tool { height: 130px; width: 150px; }
+.tb-with-catalog #current-tool { height: 25%; }

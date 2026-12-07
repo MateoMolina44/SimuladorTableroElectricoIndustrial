@@ -33,7 +33,14 @@ namespace Tablero.Interaction
             ("Borneras", new[] { ComponentKind.TerminalBlock }),
             ("Variadores", new[] { ComponentKind.FrequencyDrive }),
         };
-        private DropdownField _filter;
+        private string _filter = FilterAll;
+        private readonly System.Collections.Generic.List<Button> _chips = new System.Collections.Generic.List<Button>();
+        private readonly System.Collections.Generic.List<(Button button, ToolKind tool)> _toolButtons =
+            new System.Collections.Generic.List<(Button, ToolKind)>();
+        private CatalogPreviews _previews;
+        private Label _toolTip, _currentName;
+        private VisualElement _currentTool;
+        private IconElement _currentIcon;
         private ScrollView _catalogList;
         private bool _paramsVisible;
         private Button _paramsButton;
@@ -62,32 +69,67 @@ namespace Tablero.Interaction
             if (_styleSheet != null) root.styleSheets.Add(_styleSheet);
             root.AddToClassList("tb-root");
 
+            _previews = GetComponent<CatalogPreviews>() ?? gameObject.AddComponent<CatalogPreviews>();
+            if (GetComponent<ToolModels>() == null) gameObject.AddComponent<ToolModels>().Init(_tools, _screwdriver, _document);
+
+            // Abajo: catálogo (1/4 de la pantalla) con filtros, miniaturas 3D y barra de desplazamiento.
             _catalog = new VisualElement { name = "catalog" };
             _catalog.AddToClassList("tb-panel");
-            _catalog.Add(new Label("Catálogo") { name = "catalog-title" });
+            var head = new VisualElement { name = "catalog-head" };
+            head.Add(new Label("Catálogo") { name = "catalog-title" });
             var choices = new System.Collections.Generic.List<string> { FilterNeeded, FilterAll };
             choices.AddRange(Categories.Select(c => c.name));
-            _filter = new DropdownField(choices, 1) { name = "catalog-filter" };
-            _filter.RegisterValueChangedCallback(_ => RebuildCatalog());
-            _catalog.Add(_filter);
-            _catalogList = new ScrollView();
+            _chips.Clear();
+            foreach (var choice in choices)
+            {
+                string value = choice;
+                string text = value == FilterNeeded ? "Necesarias" : value == FilterAll ? "Todas" : value.Split(' ')[0];
+                var chip = new Button(() => { _filter = value; RebuildCatalog(); }) { text = text, userData = value };
+                chip.AddToClassList("tb-chip");
+                _chips.Add(chip);
+                head.Add(chip);
+            }
+            _catalog.Add(head);
+            _catalogList = new ScrollView(ScrollViewMode.Horizontal) { name = "catalog-list" };
+            _catalogList.horizontalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
+            _catalogList.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            _catalogList.RegisterCallback<WheelEvent>(e =>
+            {
+                _catalogList.scrollOffset += new Vector2((e.delta.y + e.delta.x) * 60f, 0f);
+                e.StopPropagation();
+            });
             _catalog.Add(_catalogList);
             RebuildCatalog();
             root.Add(_catalog);
 
+            // Derecha, al medio: herramientas compactas con iconos (como la barra de Blender).
             _toolbar = new VisualElement { name = "toolbar" };
-            _toolbar.AddToClassList("tb-panel");
-            AddToolButton("1  Mano", ToolKind.Hand);
-            AddToolButton("2  Destornillador", ToolKind.Screwdriver);
-            AddToolButton("3  Cable", ToolKind.Wire);
-            AddToolButton("4  Multímetro", ToolKind.Multimeter);
-            _paramsButton = new Button(() => { _paramsVisible = !_paramsVisible; }) { text = "Parámetros" };
-            _paramsButton.AddToClassList("tb-tool");
-            _toolbar.Add(_paramsButton);
-            _energize = new Button(() => _board.SetEnergized(!_board.Energized)) { name = "energize" };
-            _energize.AddToClassList("tb-tool");
-            _toolbar.Add(_energize);
+            _toolTip = new Label { name = "tool-tip", pickingMode = PickingMode.Ignore };
+            _toolTip.style.display = DisplayStyle.None;
+            var column = new VisualElement { name = "tool-column" };
+            column.AddToClassList("tb-panel");
+            _toolButtons.Clear();
+            AddToolButton(column, "Mano  (1)", HudIcon.Hand, ToolKind.Hand);
+            AddToolButton(column, "Destornillador  (2)", HudIcon.Screwdriver, ToolKind.Screwdriver);
+            AddToolButton(column, "Cable  (3)", HudIcon.Wire, ToolKind.Wire);
+            AddToolButton(column, "Multímetro  (4)", HudIcon.Multimeter, ToolKind.Multimeter);
+            _paramsButton = IconButton(column, () => "Parámetros", HudIcon.Params, () => _paramsVisible = !_paramsVisible);
+            _paramsButton.AddToClassList("tb-icon--separated");
+            _energize = IconButton(column, () => _board.Energized ? "Desenergizar" : "Energizar", HudIcon.Power,
+                () => _board.SetEnergized(!_board.Energized));
+            _energize.name = "energize";
+            _toolbar.Add(column);
             root.Add(_toolbar);
+            root.Add(_toolTip);
+
+            // Esquina inferior derecha: herramienta en uso.
+            _currentTool = new VisualElement { name = "current-tool", pickingMode = PickingMode.Ignore };
+            _currentTool.AddToClassList("tb-panel");
+            _currentIcon = new IconElement(HudIcon.Hand);
+            _currentName = new Label { name = "current-name" };
+            _currentTool.Add(_currentIcon);
+            _currentTool.Add(_currentName);
+            root.Add(_currentTool);
 
             _status = new Label { name = "status" };
             _status.AddToClassList("tb-panel");
@@ -125,7 +167,7 @@ namespace Tablero.Interaction
         /// <summary>Al empezar una tarea: el catálogo muestra solo lo necesario.</summary>
         public void ShowNeededParts()
         {
-            if (_filter != null) _filter.index = _runner != null && _runner.Task != null && _runner.Task.Parts.Count > 0 ? 0 : 1;
+            _filter = _runner != null && _runner.Task != null && _runner.Task.Parts.Count > 0 ? FilterNeeded : FilterAll;
             RebuildCatalog();
         }
 
@@ -136,7 +178,9 @@ namespace Tablero.Interaction
         {
             if (_catalogList == null) return;
             _catalogList.Clear();
-            string f = _filter.value;
+            _previews.Hover(null);
+            string f = _filter;
+            foreach (var chip in _chips) chip.EnableInClassList("tb-chip--active", (string)chip.userData == f);
             var task = _runner != null ? _runner.Task : null;
             foreach (var def in _factory.Catalog)
             {
@@ -145,23 +189,66 @@ namespace Tablero.Interaction
                 var cat = Categories.FirstOrDefault(c => c.name == f);
                 if (cat.kinds != null && !cat.kinds.Contains(def.Kind)) continue;
 
-                var item = new Button(() => _placement.BeginCarry(def)) { tooltip = def.Description };
-                item.AddToClassList("tb-item");
-                if (needed > 0) item.AddToClassList("tb-item--needed");
-                var swatch = new VisualElement();
-                swatch.AddToClassList("tb-swatch");
-                swatch.style.backgroundColor = def.AccentColor;
-                item.Add(swatch);
-                var texts = new VisualElement();
-                texts.Add(new Label(def.DisplayName) { name = "item-name" });
-                texts.Add(new Label(needed > 0 ? $"Necesaria ×{needed} · {def.WidthM * 1000f:0.#} mm" : $"{def.WidthM * 1000f:0.#} mm · ${def.Price:0}") { name = "item-meta" });
-                item.Add(texts);
+                var item = new Button(() => _placement.BeginCarry(def));
+                item.AddToClassList("tb-card");
+                if (needed > 0) item.AddToClassList("tb-card--needed");
+                var picture = new VisualElement { name = "card-picture", pickingMode = PickingMode.Ignore };
+                var texture = _previews.Get(def);
+                if (texture != null) picture.style.backgroundImage = Background.FromRenderTexture(texture);
+                else picture.style.backgroundColor = def.AccentColor;
+                item.Add(picture);
+                item.Add(new Label(def.DisplayName) { name = "item-name", pickingMode = PickingMode.Ignore });
+                item.Add(new Label(needed > 0 ? $"Necesaria ×{needed}" : $"{def.WidthM * 1000f:0.#} mm · ${def.Price:0}") { name = "item-meta", pickingMode = PickingMode.Ignore });
+                string id = def.Id;
+                item.RegisterCallback<PointerEnterEvent>(_ => _previews.Hover(id));
+                item.RegisterCallback<PointerLeaveEvent>(_ => _previews.Hover(null));
                 _catalogList.Add(item);
             }
-            if (_catalogList.childCount == 0)
+            if (_catalogList.contentContainer.childCount == 0)
             {
                 _catalogList.Add(new Label("Esta tarea no necesita piezas nuevas: el tablero ya está armado.") { name = "item-meta" });
             }
+        }
+
+        private static readonly (string name, HudIcon icon)[] ToolInfo =
+        {
+            ("Mano", HudIcon.Hand), ("Destornillador", HudIcon.Screwdriver), ("Cable", HudIcon.Wire), ("Multímetro", HudIcon.Multimeter),
+        };
+
+        private Button IconButton(VisualElement parent, System.Func<string> tip, HudIcon icon, System.Action onClick)
+        {
+            var b = new Button(onClick);
+            b.AddToClassList("tb-icon");
+            b.Add(new IconElement(icon));
+            b.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                _toolTip.text = tip();
+                _toolTip.style.top = b.worldBound.y + 8f;
+                _toolTip.style.display = DisplayStyle.Flex;
+            });
+            b.RegisterCallback<PointerLeaveEvent>(_ => _toolTip.style.display = DisplayStyle.None);
+            parent.Add(b);
+            return b;
+        }
+
+        /// <summary>
+        /// La cámara del tablero usa solo el espacio libre: a la derecha de la guía y arriba del catálogo.
+        /// </summary>
+        private void UpdateLayout(bool catalog)
+        {
+            var root = _document.rootVisualElement;
+            var guide = root.Q("guide");
+            bool guideOn = guide != null && guide.resolvedStyle.display == DisplayStyle.Flex;
+            float width = root.resolvedStyle.width;
+            float left = guideOn && width > 0f ? Mathf.Clamp01(guide.resolvedStyle.width / width) : 0f;
+            if (float.IsNaN(left)) left = 0f;
+            float bottom = catalog ? 0.25f : 0f;
+            var rect = new Rect(left, bottom, 1f - left, 1f - bottom);
+            if (_tools.CameraController.Camera.rect != rect) _tools.CameraController.Camera.rect = rect;
+            _catalog.style.left = Length.Percent(left * 100f);
+            // Los paneles flotantes quedan dentro del área libre.
+            root.EnableInClassList("tb-with-guide", guideOn);
+            root.EnableInClassList("tb-with-catalog", catalog);
         }
 
         private void OnDisable()
@@ -180,13 +267,16 @@ namespace Tablero.Interaction
             UpdateTorqueTip(board);
             UpdateStatus(board);
             UpdateParameterInfo(board);
+            Show(_currentTool, board);
+            UpdateLayout(_catalog.style.display != DisplayStyle.None);
+            var meter = GetComponent<Multimeter>() ?? FindFirstObjectByType<Multimeter>();
+            if (meter != null) GetComponent<ToolModels>().SetProbe(meter.Red != null && meter.Black == null);
         }
 
         private void UpdateStatus(bool board)
         {
             if (_board == null) return;
             bool on = _board.Energized;
-            _energize.text = on ? "Desenergizar" : "Energizar";
             _energize.EnableInClassList("tb-energized", on);
             Show(_status, board && on);
             Show(_catalog, board && !on && _tools.Current == ToolKind.Hand);
@@ -278,7 +368,7 @@ namespace Tablero.Interaction
         private void UpdateParameterInfo(bool board)
         {
             Show(_params, board && _paramsVisible);
-            _paramsButton?.EnableInClassList("tb-tool--active", _paramsVisible);
+            _paramsButton?.EnableInClassList("tb-icon--active", _paramsVisible);
             if (!board || _paramInfo == null) return;
             SyncParameterControls();
             var a = _board.Analysis;
@@ -325,19 +415,18 @@ namespace Tablero.Interaction
             _torqueTip.style.top = p.y + 18f;
         }
 
-        private void AddToolButton(string text, ToolKind tool)
+        private void AddToolButton(VisualElement parent, string text, HudIcon icon, ToolKind tool)
         {
-            var b = new Button(() => _tools.Select(tool)) { text = text, userData = tool };
-            b.AddToClassList("tb-tool");
-            _toolbar.Add(b);
+            var b = IconButton(parent, () => text, icon, () => _tools.Select(tool));
+            _toolButtons.Add((b, tool));
         }
 
         private void OnToolChanged(ToolKind tool)
         {
-            foreach (var child in _toolbar.Children())
-            {
-                child.EnableInClassList("tb-tool--active", child.userData is ToolKind t && t == tool);
-            }
+            foreach (var (button, t) in _toolButtons) button.EnableInClassList("tb-icon--active", t == tool);
+            var info = ToolInfo[(int)tool];
+            _currentIcon.Icon = info.icon;
+            _currentName.text = info.name;
             _hint.text = tool switch
             {
                 ToolKind.Hand => "Clic en el catálogo y clic en un riel para encastrar · Arrastrá piezas montadas · Supr elimina · Energizado: clic opera palancas y pulsadores",

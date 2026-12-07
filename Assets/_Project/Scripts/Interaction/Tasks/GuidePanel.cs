@@ -22,7 +22,7 @@ namespace Tablero.Interaction.Tasks
         private VisualElement _panel;
         private Label _chip, _title, _progressText, _stepTitle, _explain, _error, _hint;
         private VisualElement _progressFill;
-        private Button _hintButton, _showButton, _listButton;
+        private Button _hintButton, _showButton;
         private ScrollView _list;
         private VisualElement _modal;
         private int _shownStep = -2;
@@ -56,6 +56,7 @@ namespace Tablero.Interaction.Tasks
             _error = new Label { name = "guide-error" };
             _hint = new Label { name = "guide-hint" };
             _panel.Add(_stepTitle);
+            _explain.style.display = DisplayStyle.None;
             _panel.Add(_explain);
             _panel.Add(_error);
             _panel.Add(_hint);
@@ -63,15 +64,14 @@ namespace Tablero.Interaction.Tasks
             var buttons = new VisualElement { name = "guide-buttons" };
             _hintButton = GuideButton("Pista", ToggleHint);
             _showButton = GuideButton("Mostrar", FocusTarget);
-            _listButton = GuideButton("Pasos", ToggleList);
+            buttons.Add(GuideButton("¿Por qué?", () =>
+                _explain.style.display = _explain.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None));
             buttons.Add(_hintButton);
             buttons.Add(_showButton);
-            buttons.Add(_listButton);
             buttons.Add(GuideButton("Problema", () => ShowProblem(false)));
             _panel.Add(buttons);
 
             _list = new ScrollView { name = "guide-list" };
-            _list.style.display = DisplayStyle.None;
             _panel.Add(_list);
 
             _panel.style.display = DisplayStyle.None;
@@ -105,7 +105,8 @@ namespace Tablero.Interaction.Tasks
             var task = _runner.Task;
             if (task == null) return;
             _modal.Clear();
-            var card = new ScrollView { name = "guide-card" };
+            var card = new ScrollView(ScrollViewMode.Vertical) { name = "guide-card" };
+            card.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             card.AddToClassList("tb-panel");
             card.Add(new Label($"{TaskDefinition.DifficultyName(task.Difficulty)}") { name = "card-chip" });
             card.Add(new Label(task.Title) { name = "card-title" });
@@ -201,6 +202,7 @@ namespace Tablero.Interaction.Tasks
                 _progressFill.style.width = Length.Percent(100f * i / task.Steps.Count);
                 _stepTitle.text = step.Title;
                 _explain.text = step.Explain;
+                _explain.style.display = DisplayStyle.None;
                 _hint.text = step.Hint ?? "";
                 _hintButton.SetEnabled(!string.IsNullOrEmpty(step.Hint));
                 RebuildList();
@@ -225,25 +227,19 @@ namespace Tablero.Interaction.Tasks
             _hintOpen = !_hintOpen;
         }
 
-        private void ToggleList()
-        {
-            bool show = _list.style.display == DisplayStyle.None;
-            _list.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            RebuildList();
-        }
-
+        /// <summary>Lista corta: el paso anterior, el actual y los próximos.</summary>
         private void RebuildList()
         {
-            if (_list.style.display == DisplayStyle.None) return;
             _list.Clear();
             var steps = _runner.Task.Steps;
-            for (int k = 0; k < steps.Count; k++)
+            int current = _runner.CurrentIndex;
+            for (int k = Mathf.Max(0, current - 1); k < Mathf.Min(steps.Count, current + 7); k++)
             {
-                string mark = k < _runner.CurrentIndex ? "✓" : k == _runner.CurrentIndex ? "▶" : "·";
+                string mark = k < current ? "✓" : k == current ? "▶" : "·";
                 var l = new Label($"{mark}  {steps[k].Title}");
                 l.AddToClassList("guide-list-item");
-                if (k < _runner.CurrentIndex) l.AddToClassList("guide-list-item--done");
-                if (k == _runner.CurrentIndex) l.AddToClassList("guide-list-item--current");
+                if (k < current) l.AddToClassList("guide-list-item--done");
+                if (k == current) l.AddToClassList("guide-list-item--current");
                 _list.Add(l);
             }
         }
