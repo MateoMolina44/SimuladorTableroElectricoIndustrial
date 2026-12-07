@@ -764,3 +764,23 @@
 #config-display, #meter-lcd { background-color: rgb(225, 225, 225); color: rgb(0, 0, 0); }
 #guide { width: 320px; }
 .guide-button { flex-shrink: 1; flex-basis: 0; margin: 0 2px; padding: 3px 0; font-size: 11px; min-width: 0; }
+
+/* ---------- Menú principal y tutorial ---------- */
+#menu-fade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(0, 0, 0); opacity: 0; }
+#menu-overlay { background-color: rgba(0, 0, 0, 0.15); align-items: flex-start; padding-left: 6%; }
+#menu-home { width: 360px; padding: 24px; background-color: rgba(10, 10, 10, 0.92); border-radius: 10px; }
+#menu-brand { font-size: 44px; -unity-font-style: bold; letter-spacing: 6px; color: rgb(255, 255, 255); }
+.menu-button {
+    margin: 5px 0; padding: 11px 16px; font-size: 17px; -unity-text-align: middle-left; border-radius: 5px; border-width: 1px;
+    background-color: rgb(30, 30, 30); border-color: rgba(255, 255, 255, 0.25); color: rgb(255, 255, 255);
+    transition-property: background-color, color, padding-left; transition-duration: 0.15s;
+}
+.menu-button:hover { background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); padding-left: 24px; }
+#tutorial-shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+#tutorial-card {
+    position: absolute; width: 380px; padding: 16px; background-color: rgb(10, 10, 10); color: rgb(255, 255, 255);
+    border-width: 1px; border-color: rgb(255, 255, 255); border-radius: 8px;
+}
+#tutorial-count { font-size: 11px; color: rgb(160, 160, 160); }
+#tutorial-title { font-size: 20px; -unity-font-style: bold; margin: 4px 0; }
+#tutorial-text { font-size: 14px; white-space: normal; }

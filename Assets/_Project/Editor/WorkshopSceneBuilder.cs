@@ -330,7 +330,7 @@ namespace Tablero.EditorTools
 
             // Motor acostado sobre la placa: patas contra la placa, eje hacia +X (hacia la cinta).
             var lying = Quaternion.LookRotation(Vector3.left, Vector3.back);
-            var motor = Place("Motor", new Vector3(-0.06f, 0.01f, -0.028f), lying, 0.3f);
+            var motor = Place("Motor", new Vector3(-0.055f, 0.005f, -0.042f), lying, 0.46f);
             Transform rotor = motor != null ? DinMountable.FindDeep(motor.transform, "Rotor") : null;
             GameObject OnShaft(string model, float scale)
             {

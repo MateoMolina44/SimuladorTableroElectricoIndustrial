@@ -27,7 +27,9 @@ namespace Tablero.Interaction
         [SerializeField] private TableCamera _camera;
         [SerializeField] private StyleSheet _styleSheet;
 
-        private VisualElement _overlay;
+        private VisualElement _overlay, _fade;
+        private const string TutorialTask = "b3-arranque-directo";
+        private static bool _tutorial;
 
         private void OnEnable()
         {
@@ -37,11 +39,26 @@ namespace Tablero.Interaction
             if (_styleSheet != null) root.styleSheets.Add(_styleSheet);
             root.AddToClassList("tb-root");
 
+            // Fundido entre las vistas del fondo.
+            _fade = new VisualElement { name = "menu-fade", pickingMode = PickingMode.Ignore };
+            root.Add(_fade);
+
             _overlay = new VisualElement { name = "menu-overlay" };
+
+            var home = new VisualElement { name = "menu-home" };
+            home.Add(new Label("TABLERO") { name = "menu-brand" });
+            home.Add(new Label("Simulador de tablero eléctrico industrial") { name = "menu-subtitle" });
             var card = new VisualElement { name = "menu-card" };
+            home.Add(MenuButton("Jugar", () => { home.style.display = DisplayStyle.None; card.style.display = DisplayStyle.Flex; }));
+            home.Add(MenuButton("Tutorial", () => { _tutorial = true; Choose(TutorialTask); }));
+            home.Add(MenuButton("Tablero libre", () => Choose(TaskLibrary.SandboxId)));
+            home.Add(MenuButton("Salir", Application.Quit));
+            _overlay.Add(home);
+
             card.AddToClassList("tb-panel");
-            card.Add(new Label("Simulador de tablero eléctrico industrial") { name = "menu-title" });
-            card.Add(new Label("Elegí un problema para resolver. Cada tarea te guía paso a paso y explica el porqué. " +
+            card.style.display = DisplayStyle.None;
+            card.Add(new Label("Elegí un problema") { name = "menu-title" });
+            card.Add(new Label("Cada tarea te guía paso a paso y explica el porqué. " +
                                "No hace falta saber de electricidad para empezar por las básicas.") { name = "menu-subtitle" });
             var scroll = new ScrollView { name = "menu-scroll" };
             foreach (var group in TaskLibrary.All.GroupBy(t => t.Difficulty))
@@ -49,15 +66,19 @@ namespace Tablero.Interaction
                 scroll.Add(new Label(TaskDefinition.DifficultyName(group.Key)) { name = "menu-group" });
                 foreach (var t in group) scroll.Add(Option(t.Title, t.Summary, () => Choose(t.Id)));
             }
-            scroll.Add(new Label("Libre") { name = "menu-group" });
-            scroll.Add(Option("Tablero libre", "Sin guía: armá lo que quieras con todo el catálogo y ajustá los parámetros.",
-                () => Choose(TaskLibrary.SandboxId)));
             card.Add(scroll);
-            var quit = new Button(Application.Quit) { text = "Salir" };
-            quit.AddToClassList("menu-quit");
-            card.Add(quit);
+            var back = new Button(() => { card.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; }) { text = "Volver" };
+            back.AddToClassList("menu-quit");
+            card.Add(back);
             _overlay.Add(card);
             root.Add(_overlay);
+        }
+
+        private static Button MenuButton(string text, System.Action onClick)
+        {
+            var b = new Button(onClick) { text = text };
+            b.AddToClassList("menu-button");
+            return b;
         }
 
         private static Button Option(string title, string desc, System.Action onClick)
@@ -79,9 +100,11 @@ namespace Tablero.Interaction
             if (Pending == null)
             {
                 _overlay.style.display = DisplayStyle.Flex;
+                if (_camera != null) gameObject.AddComponent<MenuShowcase>().Init(_camera, _runner, _fade);
                 yield break;
             }
             _overlay.style.display = DisplayStyle.None;
+            _fade.style.display = DisplayStyle.None;
             string id = Pending;
             Pending = null;
             SessionLogger.JobId = id.ToUpperInvariant();
@@ -105,7 +128,13 @@ namespace Tablero.Interaction
                 var wires = FindFirstObjectByType<WireController>();
                 if (wires != null) wires.Recommend = _runner.Recommend; if (wires != null) wires.ExpectedReceiver = f => { var t = _runner.CurrentTarget; if (t == null || t.WireFrom == null || t.WireTo == null) return null; return f == t.WireFrom ? t.WireTo : f == t.WireTo ? t.WireFrom : null; };
                 _catalog.ShowNeededParts();
-                _guide.ShowProblem(true);
+                if (_tutorial)
+                {
+                    _tutorial = false;
+                    _guide.Begin();
+                    gameObject.AddComponent<Tutorial>().Init(_catalog.GetComponent<UIDocument>(), _catalog);
+                }
+                else _guide.ShowProblem(true);
             }
             else
             {

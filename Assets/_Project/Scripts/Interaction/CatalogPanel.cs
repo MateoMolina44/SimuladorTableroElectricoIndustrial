@@ -42,6 +42,9 @@ namespace Tablero.Interaction
         private VisualElement _cursor;
         private IconElement _cursorIcon;
         private bool _storeOpen;
+        /// <summary>El tutorial deja el almacén abierto mientras lo explica.</summary>
+        public bool ForceStore { get => _forceStore; set { if (_forceStore && !value) _storeOpen = false; _forceStore = value; } }
+        private bool _forceStore;
         private ScrollView _catalogList;
         private bool _paramsVisible;
         private Button _paramsButton;
@@ -250,6 +253,7 @@ namespace Tablero.Interaction
                 if (!available || _placement.Carried != null || y > 0.29f) _storeOpen = false;
                 else if (y < 0.07f) _storeOpen = true;
             }
+            if (ForceStore) _storeOpen = available = true;
             _catalog.EnableInClassList("store--closed", !_storeOpen);
             _document.rootVisualElement.EnableInClassList("tb-with-catalog", _storeOpen);
             Show(_catalog, available);
@@ -461,7 +465,7 @@ namespace Tablero.Interaction
             foreach (var (button, t) in _toolButtons) button.EnableInClassList("tb-icon--active", t == tool);
             _hint.text = tool switch
             {
-                ToolKind.Hand => "Clic en el catálogo y clic en un riel para encastrar · Arrastrá piezas montadas · Supr elimina · Energizado: clic opera palancas y pulsadores",
+                ToolKind.Hand => "Arrastrá una pieza del almacén hasta un riel · Arrastrá piezas montadas · Supr elimina · Energizado: clic opera palancas y pulsadores",
                 ToolKind.Screwdriver => "Mantené clic sobre un tornillo para ajustar · Shift + clic afloja · Verde = bien ajustado",
                 ToolKind.Multimeter => "Tensión: clic en un borne (punta roja) y en otro (punta negra) · Pinza: clic en un cable para medir su corriente",
                 _ => "Clic en un borne y luego en otro para tender un cable",

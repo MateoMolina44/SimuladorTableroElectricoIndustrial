@@ -130,7 +130,7 @@ namespace Tablero.Interaction
         public void Look(Vector2 position, Vector2 delta)
         {
             _look = position;
-            if (_hovered != null) _hovered.Velocity += new Vector2(-delta.x, -delta.y) * 6f;   // empujón: inercia
+            if (_hovered != null) _hovered.Velocity += new Vector2(-delta.x, -delta.y) * 0.6f;   // empujón: inercia
         }
 
         private Stage Build(ComponentDefinition def, int index)
@@ -177,13 +177,13 @@ namespace Tablero.Interaction
             foreach (var s in _stages.Values)
             {
                 bool hot = s == _hovered;
-                Vector2 goal = hot ? new Vector2(-_look.x * 45f, -_look.y * 28f) : new Vector2(25f, 0f);
+                Vector2 goal = hot ? new Vector2(25f - _look.x * 7f, -_look.y * 4f) : new Vector2(25f, 0f);
                 // Resorte poco amortiguado: sigue al mouse con una ligera inercia.
                 s.Velocity += ((goal - s.Angle) * 60f - s.Velocity * 9f) * dt;
                 s.Angle += s.Velocity * dt;
                 bool moving = s.Velocity.sqrMagnitude > 0.5f || (goal - s.Angle).sqrMagnitude > 0.5f;
                 s.Pivot.localRotation = Quaternion.Euler(s.Angle.y, s.Angle.x, 0f);
-                s.Camera.orthographicSize = Mathf.MoveTowards(s.Camera.orthographicSize, hot ? s.Size * 0.82f : s.Size, s.Size * dt * 2f);
+                s.Camera.orthographicSize = Mathf.MoveTowards(s.Camera.orthographicSize, hot ? s.Size * 0.95f : s.Size, s.Size * dt * 2f);
                 if (hot || moving) s.Warmup = Mathf.Max(s.Warmup, 2);
                 s.Camera.enabled = s.Warmup > 0;
                 if (s.Warmup > 0) s.Warmup--;
