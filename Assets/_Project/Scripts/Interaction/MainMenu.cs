@@ -28,6 +28,7 @@ namespace Tablero.Interaction
         [SerializeField] private StyleSheet _styleSheet;
 
         private VisualElement _overlay, _fade;
+        private static bool _presented;
         private static bool _tutorialSeen;   // el tutorial aparece solo la primera vez que se juega
 
         private void OnEnable()
@@ -62,7 +63,7 @@ namespace Tablero.Interaction
             foreach (var group in TaskLibrary.All.GroupBy(t => t.Difficulty))
             {
                 scroll.Add(new Label(TaskDefinition.DifficultyName(group.Key)) { name = "menu-group" });
-                foreach (var t in group) scroll.Add(Option(t.Title, t.Summary, () => Choose(t.Id)));
+                foreach (var t in group) scroll.Add(Option(t.Title, t.Summary, () => Present(t, card)));
             }
             card.Add(scroll);
             var back = new Button(() => { card.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; }) { text = "Volver" };
@@ -70,6 +71,23 @@ namespace Tablero.Interaction
             card.Add(back);
             _overlay.Add(card);
             root.Add(_overlay);
+        }
+
+        /// <summary>Presentación de la tarea, sin salir del menú: por detrás sigue la cinemática de armado.</summary>
+        private void Present(TaskDefinition task, VisualElement list)
+        {
+            list.style.display = DisplayStyle.None;
+            var card = TaskCard.Build(task, _catalog.GetComponent<CatalogPreviews>());
+            var buttons = new VisualElement { name = "card-buttons" };
+            var back = new Button(() => { card.RemoveFromHierarchy(); list.style.display = DisplayStyle.Flex; }) { text = "Volver" };
+            back.AddToClassList("card-button");
+            var start = new Button(() => { _presented = true; Choose(task.Id); }) { text = "Empezar" };
+            start.AddToClassList("card-button");
+            start.AddToClassList("card-button--primary");
+            buttons.Add(back);
+            buttons.Add(start);
+            card.Add(buttons);
+            _overlay.Add(card);
         }
 
         private static Button MenuButton(string text, System.Action onClick)
@@ -126,7 +144,9 @@ namespace Tablero.Interaction
                 var wires = FindFirstObjectByType<WireController>();
                 if (wires != null) wires.Recommend = _runner.Recommend; if (wires != null) wires.ExpectedReceiver = f => { var t = _runner.CurrentTarget; if (t == null || t.WireFrom == null || t.WireTo == null) return null; return f == t.WireFrom ? t.WireTo : f == t.WireTo ? t.WireFrom : null; };
                 _catalog.ShowNeededParts();
-                _guide.ShowProblem(true);
+                if (_presented) _guide.Begin();     // ya se presentó en el menú
+                else _guide.ShowProblem(true);
+                _presented = false;
             }
             else
             {

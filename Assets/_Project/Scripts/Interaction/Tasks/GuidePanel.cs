@@ -105,24 +105,7 @@ namespace Tablero.Interaction.Tasks
             var task = _runner.Task;
             if (task == null) return;
             _modal.Clear();
-            var card = new ScrollView(ScrollViewMode.Vertical) { name = "guide-card" };
-            card.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            card.AddToClassList("tb-panel");
-            card.Add(new Label($"{TaskDefinition.DifficultyName(task.Difficulty)}") { name = "card-chip" });
-            card.Add(new Label(task.Title) { name = "card-title" });
-            card.Add(new Label(task.Problem) { name = "card-text" });
-            if (task.Concepts.Count > 0)
-            {
-                card.Add(new Label("Lo que vas a aprender") { name = "card-subtitle" });
-                foreach (var (term, meaning) in task.Concepts)
-                {
-                    var row = new VisualElement();
-                    row.AddToClassList("card-concept");
-                    row.Add(new Label(term) { name = "concept-term" });
-                    row.Add(new Label(meaning) { name = "concept-text" });
-                    card.Add(row);
-                }
-            }
+            var card = TaskCard.Build(task, FindFirstObjectByType<CatalogPanel>()?.GetComponent<CatalogPreviews>());
             var buttons = new VisualElement { name = "card-buttons" };
             if (first)
             {
@@ -244,8 +227,12 @@ namespace Tablero.Interaction.Tasks
             }
         }
 
+        /// <summary>El tutorial mantiene la vista general mientras explica.</summary>
+        public bool HoldFocus { get; set; }
+
         private void FocusTarget()
         {
+            if (HoldFocus) { _lastFocus = null; return; }
             if (!Desired(out Vector3 p, out float span)) return;
             _lastFocus = p;
             _lastSpan = span;

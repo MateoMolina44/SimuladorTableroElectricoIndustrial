@@ -553,7 +553,7 @@ namespace Tablero.Interaction.Tasks
                 Do("Encontrá el cable con pelado largo y rehacelo",
                     "Revisá las salidas de Q1: un cable tiene demasiado cobre a la vista y toca la fase vecina. " +
                     "Con la herramienta Cable, apuntá al cable y apretá Supr para quitarlo; después hacelo de nuevo " +
-                    "con pelado «Correcto».",
+                    "(al reconectarlo queda con el pelado correcto).",
                     c => WireOk(c, "Q1.4", "KM1.3", 2.5f, R.L2) && WireOk(c, "Q1.2", "KM1.1", 2.5f, R.L1)
                          && WireOk(c, "Q1.6", "KM1.5", 2.5f, R.L3),
                     "El cable problemático es el de L2 (negro) que sale de Q1.4 hacia el contactor.",

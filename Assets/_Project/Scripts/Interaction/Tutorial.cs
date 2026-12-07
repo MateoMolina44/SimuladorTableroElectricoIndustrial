@@ -1,4 +1,6 @@
 using System;
+using Tablero.Interaction.Tasks;
+using Tablero.Player;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -54,14 +56,14 @@ namespace Tablero.Interaction
             _pages = new[]
             {
                 P("El tablero", "Acá se arma el circuito. Rueda del mouse: zoom. Botón derecho o WASD: moverse. Tecla 0: ver todo.",
-                    Screen(0.27f, 0.08f, 0.6f, 0.84f)),
+                    Screen(0.15f, 0.01f, 0.73f, 0.98f)),
                 P("La guía", "Te dice el paso actual y los que vienen. «¿Por qué?» explica el motivo, «Pista» ayuda, «Mostrar» acerca la cámara y «Problema» repite el enunciado.",
                     Element("guide")),
                 P("El almacén", "Acercá el mouse abajo de todo para abrirlo. Arrastrá una pieza hasta un riel y soltala para encastrarla.",
                     Element("catalog"), true),
                 P("Mano (1)", "Mueve las piezas montadas, abre su configuración con un clic, tironea cables y, con el tablero energizado, acciona palancas y pulsadores.", Tool(0)),
                 P("Destornillador (2)", "Mantené el clic sobre un tornillo para ajustarlo. Shift + clic afloja. Un borne flojo se calienta.", Tool(1)),
-                P("Cable (3)", "Clic en un borne, llevá el cable por las canaletas y hacé clic en el otro. Después elegís sección, color y pelado.", Tool(2)),
+                P("Cable (3)", "Arrastrá desde un borne, llevá el cable por las canaletas y soltalo sobre el otro. La sección y el color salen solos.", Tool(2)),
                 P("Multímetro (4)", "Mide tensión entre dos bornes o, con la pinza, la corriente de un cable.", Tool(3)),
                 P("Parámetros", "Cambia la carga, el largo del cable, la temperatura y la sección del alimentador, y muestra la coordinación.", Tool(4)),
                 P("Energizar", "Da tensión al tablero. Recién ahí funcionan los pulsadores, la máquina y las protecciones. Para modificar algo, desenergizá.", Tool(5)),
@@ -105,6 +107,10 @@ namespace Tablero.Interaction
             _text.text = page.Text;
             _next.text = index == _pages.Length - 1 ? "Empezar" : "Siguiente";
             _catalog.ForceStore = page.Store;
+            // Primero se ve el tablero entero; al terminar la guía vuelve a acercar.
+            var guide = FindFirstObjectByType<GuidePanel>();
+            if (guide != null) guide.HoldFocus = true;
+            if (index == 0) FindFirstObjectByType<TableCamera>()?.Overview();
         }
 
         private void Update()
@@ -115,6 +121,8 @@ namespace Tablero.Interaction
             if (_closing && _alpha <= 0f)
             {
                 _catalog.ForceStore = false;
+                var guide = FindFirstObjectByType<GuidePanel>();
+                if (guide != null) guide.HoldFocus = false;
                 _shade.RemoveFromHierarchy();
                 _card.RemoveFromHierarchy();
                 Destroy(this);

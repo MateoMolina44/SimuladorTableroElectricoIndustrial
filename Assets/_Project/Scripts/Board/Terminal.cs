@@ -35,6 +35,36 @@ namespace Tablero.Board
             _index = index;
         }
 
+        private void Start() => BuildScrewHead();
+
+        /// <summary>Cabeza del tornillo con ranura en cruz; es hija del borne, así gira al atornillar.</summary>
+        private void BuildScrewHead()
+        {
+            if (Owner == null || !TryGetComponent(out Renderer screw)) return;
+            Vector3 front = -Owner.transform.forward;
+            Vector3 e = screw.bounds.extents;
+            float depth = Mathf.Abs(front.x) * e.x + Mathf.Abs(front.y) * e.y + Mathf.Abs(front.z) * e.z;
+            Vector3 face = screw.bounds.center + front * depth;
+            var face0 = Quaternion.LookRotation(front, Owner.transform.up);
+            Piece(PrimitiveType.Cylinder, face + front * 0.0004f, face0 * Quaternion.Euler(90f, 0f, 0f),
+                new Vector3(0.0048f, 0.0005f, 0.0048f), new Color(0.55f, 0.57f, 0.6f));
+            var slot = new Color(0.06f, 0.06f, 0.07f);
+            Piece(PrimitiveType.Cube, face + front * 0.00095f, face0, new Vector3(0.0038f, 0.0008f, 0.0003f), slot);
+            Piece(PrimitiveType.Cube, face + front * 0.00095f, face0, new Vector3(0.0008f, 0.0038f, 0.0003f), slot);
+        }
+
+        private void Piece(PrimitiveType type, Vector3 position, Quaternion rotation, Vector3 size, Color color)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = "Screw Head";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetPositionAndRotation(position, rotation);
+            go.transform.localScale = size;
+            go.transform.SetParent(transform, true);
+            go.AddComponent<TintIgnore>();
+            go.GetComponent<Renderer>().material.color = color;
+        }
+
         public void SetTorque(float torqueNm)
         {
             TorqueNm = Mathf.Max(0f, torqueNm);

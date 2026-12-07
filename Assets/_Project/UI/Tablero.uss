@@ -788,3 +788,29 @@
 /* ---------- Opciones (Escape) ---------- */
 #pause-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; }
 #pause-card { width: 340px; padding: 18px; background-color: rgb(10, 10, 10); color: rgb(255, 255, 255); border-width: 1px; border-color: rgba(255, 255, 255, 0.5); border-radius: 10px; }
+
+/* ---------- Paneles translúcidos ---------- */
+.tb-panel, #guide, #catalog, #store-tab, #tool-tip, #config, #meter, #menu-home, #tutorial-card, #pause-card, #menu-card, #guide-card {
+    background-color: rgba(10, 10, 10, 0.84);
+}
+.tb-chip, .tb-icon, .tb-card, .guide-button, .menu-option, .menu-button { background-color: rgba(40, 40, 40, 0.7); }
+.tb-chip--active, .tb-icon--active, #energize.tb-energized { background-color: rgb(255, 255, 255); }
+.menu-button:hover { background-color: rgb(255, 255, 255); }
+#guide-modal { background-color: rgba(0, 0, 0, 0.35); }
+
+#guide { width: 400px; max-height: 62%; padding: 16px; }
+#guide-title, #guide-step, .guide-list-item { white-space: normal; flex-shrink: 1; }
+#guide-header { flex-shrink: 0; }
+.guide-button { font-size: 12px; padding: 5px 0; }
+
+/* ---------- Presentación de la tarea en tarjetas ---------- */
+#guide-card { position: relative; width: 760px; max-height: 90%; padding: 18px; border-width: 1px; border-color: rgba(255, 255, 255, 0.4); border-radius: 10px; }
+.task-row { flex-direction: row; margin-top: 10px; flex-shrink: 0; }
+.task-box { flex-grow: 1; flex-basis: 0; margin: 0 4px; padding: 10px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.08); }
+.task-heading { font-size: 11px; letter-spacing: 1px; -unity-font-style: bold; color: rgb(170, 170, 170); margin-bottom: 4px; }
+.task-text { font-size: 12px; white-space: normal; color: rgb(255, 255, 255); }
+.task-part { width: 108px; margin: 0 4px; align-items: center; padding: 6px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.08); }
+.task-picture { width: 72px; height: 72px; }
+.task-part .task-text { font-size: 10px; -unity-text-align: middle-center; }
+#tutorial-card { background-color: rgba(10, 10, 10, 0.94); }
+.task-heading { color: rgb(210, 210, 210); }

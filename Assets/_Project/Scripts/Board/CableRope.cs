@@ -51,6 +51,15 @@ namespace Tablero.Board
             Vector2 goal = space.InverseTransformPoint(to != null ? to.transform.position : cursor);
             _tip = Vector2.Lerp(_tip, goal, 1f - Mathf.Exp(-22f * dt));
 
+            // Al conectar se corta el sobrante: el recorrido termina la primera vez que pasa junto al borne.
+            if (to != null)
+            {
+                _tip = goal;
+                int near = _trail.FindIndex(q => (q - goal).sqrMagnitude < 0.04f * 0.04f);
+                if (near >= 0) _trail.RemoveRange(near, _trail.Count - near);
+                if (_trail.Count == 0) _trail.Add(space.InverseTransformPoint(_lead));
+            }
+
             // Si se vuelve sobre el recorrido, el cable se recoge.
             for (int i = 0; i < _trail.Count - 3; i++)
             {
@@ -96,6 +105,8 @@ namespace Tablero.Board
             if (to != null)
             {
                 Vector3 end = TerminalEnd(to, out Vector3 endLead);
+                // Sin pliegues en la llegada: se descarta lo que pasó de largo junto al borne.
+                while (P.Count > 3 && Vector3.Distance(P[P.Count - 1], endLead) < 0.025f) P.RemoveAt(P.Count - 1);
                 P.Add(endLead);
                 P.Add(end);
             }

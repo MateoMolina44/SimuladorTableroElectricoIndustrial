@@ -10,13 +10,12 @@ using UnityEngine.UIElements;
 namespace Tablero.Interaction
 {
     /// <summary>
-    /// Herramienta cable: clic en un borne, clic en otro y se abre un popup para elegir sección,
-    /// función/color y pelado. Supr sobre un cable lo quita. Esc cancela.
+    /// Herramienta cable: arrastrar (o clic y clic) de un borne a otro; sección y color salen solos. Supr sobre un cable lo quita. Esc cancela.
     /// Si una pieza se desmonta, sus cables se desconectan.
     /// </summary>
     public sealed class WireController : MonoBehaviour
     {
-        private enum State { Idle, PickingSecond, Popup }
+        private enum State { Idle, PickingSecond }
 
         [SerializeField] private ToolSelector _tools;
         [SerializeField] private UIDocument _ui;
@@ -26,7 +25,6 @@ namespace Tablero.Interaction
 
         private State _state;
         private Terminal _first;
-        private Terminal _second;
         private MeshFilter _preview;
         private MeshRenderer _previewRenderer;
         private readonly CableRope _rope = new CableRope { MaxLength = MaxCable };
@@ -36,24 +34,15 @@ namespace Tablero.Interaction
         public bool AtMaxLength => _state != State.Idle && _rope.AtMax;
         private bool _armedSecond;
 
-        private VisualElement _popup;
-        private Label _popupTitle;
-        private DropdownField _section;
-        private DropdownField _role;
-        private DropdownField _strip;
-
         private float _lastSection = 2.5f;
-        private StripLength _lastStrip = StripLength.Correct;
 
         /// <summary>La guía recomienda sección y función para un par de bornes (preselección del popup).</summary>
         public delegate bool RecommendFn(Terminal a, Terminal b, out float section, out ConductorRole role);
         public RecommendFn Recommend;
-        private Label _popupAdvice;
         private bool _dragging;
 
         public Terminal Hovered { get; private set; }
         public Terminal First => _first;
-        public bool PopupOpen => _state == State.Popup;
 
         /// <summary>Borne al que debería ir el cable que se tomó en <c>first</c> (lo da la guía); null si no se sabe.</summary>
         public Func<Terminal, Terminal> ExpectedReceiver;
@@ -129,9 +118,6 @@ namespace Tablero.Interaction
 
         private void OnEnable() => DinMountable.MountChanged += OnMountChanged;
 
-        // En Start: CatalogPanel limpia la raíz del HUD en su OnEnable.
-        private void Start() => BuildPopup();
-
         private void OnDisable() => DinMountable.MountChanged -= OnMountChanged;
 
         private void Update()
@@ -144,7 +130,6 @@ namespace Tablero.Interaction
                 Hovered = null;
                 return;
             }
-            if (_state == State.Popup) { SetPreview(_second, _hand); return; }
 
             bool overUi = UiPointerGate.IsOverUi(_ui);
             Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
@@ -160,10 +145,8 @@ namespace Tablero.Interaction
                     ? bp + Vector3.up * 0.02f
                     : ray.GetPoint(Vector3.Distance(ray.origin, _first.transform.position));
                 _hand = cursor;
-                // Solo se engancha al borne si el cable llega (no más allá del largo máximo).
-                var to = Hovered != null && Hovered != _first
-                         && Vector3.Distance(Hovered.transform.position, _first.transform.position) < MaxCable * 0.8f ? Hovered : null;
-                SetPreview(to, cursor);
+                // El cable sigue maleable mientras se lo lleva; queda fijo recién al soltar sobre el borne.
+                SetPreview(null, cursor);
                 ZoomToReceiver(mouse.position.ReadValue());
             }
 
@@ -185,8 +168,7 @@ namespace Tablero.Interaction
                 if (Hovered == _first) return; // clic simple: queda esperando el segundo borne
                 if (Hovered == null) { if (wasDrag) Cancel(); return; }
                 if (Wire.Exists(_first, Hovered) || Wire.CountAt(Hovered) >= Wire.MaxWiresPerTerminal) return;
-                _second = Hovered;
-                OpenPopup();
+                ConnectTo(Hovered);
                 return;
             }
 
@@ -246,78 +228,24 @@ namespace Tablero.Interaction
         private void Cancel()
         {
             _state = State.Idle;
-            _first = _second = null;
+            _first = null;
             _armedSecond = false;
             _dragging = false;
             _previewRenderer.enabled = false;
-            if (_popup != null) _popup.style.display = DisplayStyle.None;
         }
 
-        // ---------- Popup (UI Toolkit) ----------
-
-        private void BuildPopup()
+        /// <summary>Conecta con la sección y el color que corresponden (los que indica la guía) y el pelado correcto.</summary>
+        private void ConnectTo(Terminal second)
         {
-            var root = _ui.rootVisualElement;
-            _popup = new VisualElement { name = "wire-popup" };
-            _popup.AddToClassList("tb-panel");
-            _popupTitle = new Label { name = "wire-popup-title" };
-            _popup.Add(_popupTitle);
-
-            _section = new DropdownField("Sección", Wire.Sections.Select(s => $"{s:0.#} mm²").ToList(), 1);
-            _role = new DropdownField("Función", System.Enum.GetValues(typeof(ConductorRole)).Cast<ConductorRole>()
-                .Select(Wire.RoleName).ToList(), 0);
-            _strip = new DropdownField("Pelado", new List<string> { "Corto (3 mm)", "Correcto (10 mm)", "Largo (18 mm)" }, 1);
-            _popupAdvice = new Label { name = "wire-popup-advice" };
-            _popup.Add(_popupAdvice);
-            _popup.Add(_section);
-            _popup.Add(_role);
-            _popup.Add(_strip);
-
-            var buttons = new VisualElement { name = "wire-popup-buttons" };
-            var ok = new Button(Confirm) { text = "Conectar" };
-            ok.AddToClassList("tb-tool--active");
-            ok.AddToClassList("tb-tool");
-            var cancel = new Button(Cancel) { text = "Cancelar" };
-            cancel.AddToClassList("tb-tool");
-            buttons.Add(cancel);
-            buttons.Add(ok);
-            _popup.Add(buttons);
-
-            _popup.style.display = DisplayStyle.None;
-            root.Add(_popup);
-        }
-
-        private void OpenPopup()
-        {
-            _state = State.Popup;
-            float est = Vector3.Distance(_first.transform.position, _second.transform.position) * 1.4f + 0.06f;
-            _popupTitle.text = $"Cable {_first.Address} → {_second.Address}  (~{est * 100f:0} cm)";
-            _section.index = System.Array.IndexOf(Wire.Sections, _lastSection);
-            _role.index = (int)GuessRole(_first);
-            _strip.index = (int)StripLength.Correct;
-            if (Recommend != null && Recommend(_first, _second, out float sec, out ConductorRole role))
-            {
-                _section.index = Mathf.Max(0, System.Array.IndexOf(Wire.Sections, sec));
-                _role.index = (int)role;
-                _popupAdvice.text = $"La guía recomienda: {sec:0.#} mm² · {Wire.RoleName(role)} · pelado correcto (10 mm).";
-                _popupAdvice.style.display = DisplayStyle.Flex;
-            }
-            else
-            {
-                _popupAdvice.text = "Sección: potencia 2,5 mm², comando 1,5 mm². Color según la fase. Pelado: el cobre justo dentro del borne.";
-                _popupAdvice.style.display = DisplayStyle.Flex;
-            }
-            _popup.style.display = DisplayStyle.Flex;
-        }
-
-        private void Confirm()
-        {
-            _lastSection = Wire.Sections[Mathf.Max(0, _section.index)];
-            _lastStrip = (StripLength)_strip.index;
-            var wire = Connect(_first, _second, _lastSection, (ConductorRole)_role.index, _lastStrip);
+            float section = _lastSection;
+            var role = GuessRole(_first);
+            if (Recommend != null && Recommend(_first, second, out float sec, out ConductorRole r)) { section = sec; role = r; }
+            else if (role == ConductorRole.Control) section = 1.5f;
+            _rope.Follow(_hand, second, 1f);
+            var wire = Connect(_first, second, section, role, StripLength.Correct);
             if (_rope.Count >= 4) wire.AdoptPath(_rope.P);   // queda como lo acomodó el usuario
             // Alejar para ver el cable terminado; la guía después acerca al próximo borne.
-            Frame(_first.transform.position, _second.transform.position);
+            Frame(_first.transform.position, second.transform.position);
             LastConnectedAt = Time.time;
             Cancel();
         }
