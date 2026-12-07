@@ -4,34 +4,26 @@ using UnityEngine;
 namespace Tablero.Board
 {
     /// <summary>
-    /// Cuerda simulada (Verlet) que representa un conductor. La usan el cable que se lleva en la mano (se va
-    /// desenrollando hasta un largo máximo) y los cables ya conectados. Cae por gravedad sobre la placa (el tablero
-    /// está acostado), se apoya sobre las piezas y, si cae dentro de una canaleta, queda adentro: solo sale por la
-    /// boca si se la levanta.
+    /// Cable que se lleva en la mano: sigue el camino que traza el cursor (por las canaletas si se lo pasa por ahí),
+    /// pasa por encima de las piezas, se recoge si se vuelve sobre los pasos y tiene un largo máximo.
     /// </summary>
     public sealed class CableRope
     {
-        public const float Segment = 0.012f;
-        private const int Iterations = 24;
-        private static readonly Vector3 Gravity = new Vector3(0f, -9.81f, 0f);
+        private const float Segment = 0.012f;
+        private const float Rewind = 0.016f;
 
+        /// <summary>Puntos del cable en mundo, listos para dibujar.</summary>
         public readonly List<Vector3> P = new List<Vector3>();
-        private readonly List<Vector3> _prev = new List<Vector3>();
-        private readonly List<(bool on, Vector3 min, Vector3 max)> _inDuct = new List<(bool, Vector3, Vector3)>();
+        private readonly List<Vector2> _trail = new List<Vector2>();   // camino sobre la placa (local)
         private readonly List<(Vector3 min, Vector3 max)> _obstacles = new List<(Vector3, Vector3)>();
+        private Vector3 _start, _lead;
+        private Vector2 _tip;
 
-        public float Rest = Segment;
         public float Radius = 0.002f;
-        public float MaxLength = float.MaxValue;
-        public int Grabbed = -1;
-        public Vector3 GrabTarget;
-
+        public float MaxLength = 1.2f;
         public int Count => P.Count;
-        /// <summary>Largo de conductor (lo que se "desenrolló").</summary>
-        public float RestLength => Rest * Mathf.Max(0, P.Count - 1);
-        public bool AtMax => RestLength + Rest > MaxLength;
+        public bool AtMax => Segment * _trail.Count >= MaxLength;
 
-        /// <summary>Punta del cable en un borne: entra de costado por el agujero del borne (debajo del tornillo).</summary>
         public static Vector3 TerminalEnd(Terminal t, out Vector3 lead)
         {
             var o = t.Owner.transform;
@@ -41,180 +33,73 @@ namespace Tablero.Board
             return p;
         }
 
-        public void InitFromPath(IReadOnlyList<Vector3> path, float slack)
+        public void Begin(Terminal t)
         {
-            float len = 0f;
-            for (int i = 1; i < path.Count; i++) len += Vector3.Distance(path[i - 1], path[i]);
-            int n = Mathf.Max(4, Mathf.CeilToInt(len / Segment) + 1);
-            P.Clear(); _prev.Clear(); _inDuct.Clear();
-            int seg = 0;
-            float acc = 0f;
-            for (int i = 0; i < n; i++)
+            _start = TerminalEnd(t, out _lead);
+            var space = CableDucts.Active.transform;
+            _tip = space.InverseTransformPoint(_lead);
+            _trail.Clear();
+            _trail.Add(_tip);
+            CollectObstacles();
+            Build(null);
+        }
+
+        /// <summary>Lleva la punta hacia el cursor (con una leve inercia); con <paramref name="to"/> se engancha a ese borne.</summary>
+        public void Follow(Vector3 cursor, Terminal to, float dt)
+        {
+            var space = CableDucts.Active.transform;
+            Vector2 goal = space.InverseTransformPoint(to != null ? to.transform.position : cursor);
+            _tip = Vector2.Lerp(_tip, goal, 1f - Mathf.Exp(-22f * dt));
+
+            // Si se vuelve sobre el recorrido, el cable se recoge.
+            for (int i = 0; i < _trail.Count - 3; i++)
             {
-                float d = len * i / (n - 1);
-                while (seg < path.Count - 2 && acc + Vector3.Distance(path[seg], path[seg + 1]) < d)
-                {
-                    acc += Vector3.Distance(path[seg], path[seg + 1]);
-                    seg++;
-                }
-                float l = Vector3.Distance(path[seg], path[seg + 1]);
-                var p = Vector3.Lerp(path[seg], path[seg + 1], l > 1e-6f ? (d - acc) / l : 0f);
-                P.Add(p); _prev.Add(p); _inDuct.Add(default);
+                if ((_trail[i] - _tip).sqrMagnitude > Rewind * Rewind) continue;
+                _trail.RemoveRange(i + 1, _trail.Count - i - 1);
+                break;
             }
-            Rest = len * slack / (n - 1);
-            MarkDucts();
-        }
-
-        /// <summary>Cable recién tomado de un borne: unos centímetros que salen del agujero.</summary>
-        public void InitAt(Vector3 a, Vector3 lead)
-        {
-            P.Clear(); _prev.Clear(); _inDuct.Clear();
-            Rest = Segment;
-            Vector3 dir = (lead - a).normalized;
-            foreach (var p in new[] { a, lead, lead + dir * Segment, lead + dir * Segment * 2f })
+            Vector2 last = _trail[_trail.Count - 1];
+            while (!AtMax && Vector2.Distance(last, _tip) > Segment)
             {
-                P.Add(p); _prev.Add(p); _inDuct.Add(default);
+                last = Vector2.MoveTowards(last, _tip, Segment);
+                _trail.Add(last);
             }
+            Build(to);
         }
 
-        /// <summary>Copia el estado de otra cuerda (al conectar, el cable conserva el recorrido que le dio el usuario).</summary>
-        public void CopyFrom(CableRope o)
-        {
-            P.Clear(); _prev.Clear(); _inDuct.Clear();
-            P.AddRange(o.P); _prev.AddRange(o.P); _inDuct.AddRange(o._inDuct);
-            Rest = o.Rest;
-            Radius = o.Radius;
-        }
-
-        public float ActualLength()
-        {
-            float l = 0f;
-            for (int i = 1; i < P.Count; i++) l += Vector3.Distance(P[i - 1], P[i]);
-            return l;
-        }
-
-        /// <summary>Si se tira y la cuerda está tensa, se desenrolla un tramo más desde el borne (hasta el máximo).</summary>
-        public bool PayOut()
-        {
-            if (P.Count < 3 || AtMax || ActualLength() < RestLength * 1.01f) return false;
-            Vector3 p = Vector3.Lerp(P[1], P[2], 0.5f);
-            P.Insert(2, p); _prev.Insert(2, p); _inDuct.Insert(2, default);
-            if (Grabbed >= 2) Grabbed++;
-            return true;
-        }
-
-        public int Nearest(Vector3 world)
-        {
-            int best = 0;
-            float bd = float.MaxValue;
-            for (int i = 2; i < P.Count - 2; i++)
-            {
-                float d = (P[i] - world).sqrMagnitude;
-                if (d < bd) { bd = d; best = i; }
-            }
-            return best;
-        }
-
-        /// <summary>Un paso de simulación. <paramref name="pinEnd"/>: la otra punta está en un borne (si no, en la mano).</summary>
-        public float Step(float h, Vector3 a, Vector3 la, Vector3 b, Vector3 lb, bool pinEndLead)
-        {
-            int n = P.Count;
-            float moved = 0f;
-            const float damping = 0.95f;
-            for (int i = 0; i < n; i++)
-            {
-                Vector3 v = (P[i] - _prev[i]) * damping;
-                _prev[i] = P[i];
-                P[i] += v + Gravity * (h * h);
-                moved += v.sqrMagnitude;
-            }
-
-            var ducts = CableDucts.Active;
-            Transform space = ducts != null ? ducts.transform : null;
-            for (int it = 0; it < Iterations; it++)
-            {
-                Pin(a, la, b, lb, pinEndLead);
-                for (int i = 0; i < n - 1; i++)
-                {
-                    Vector3 d = P[i + 1] - P[i];
-                    float len = d.magnitude;
-                    if (len < 1e-7f || len <= Rest) continue;   // cuerda: no se estira, sí se afloja
-                    Vector3 corr = d * (0.5f * (len - Rest) / len);
-                    bool fixA = i <= 1 || i == Grabbed;
-                    bool fixB = i + 1 == n - 1 || (pinEndLead && i + 1 == n - 2) || i + 1 == Grabbed;
-                    if (fixA && fixB) continue;
-                    if (fixA) P[i + 1] -= corr * 2f;
-                    else if (fixB) P[i] += corr * 2f;
-                    else { P[i] += corr; P[i + 1] -= corr; }
-                }
-                if (space != null && it % 4 == 3) Collide(space, ducts);
-            }
-            if (space != null) Collide(space, ducts);
-            Pin(a, la, b, lb, pinEndLead);
-            return moved;
-        }
-
-        private void Pin(Vector3 a, Vector3 la, Vector3 b, Vector3 lb, bool pinEndLead)
-        {
-            int n = P.Count;
-            P[0] = a; P[1] = la;
-            P[n - 1] = b;
-            if (pinEndLead) P[n - 2] = lb;
-            if (Grabbed > 1 && Grabbed < n - 2) P[Grabbed] = GrabTarget;
-        }
-
-        // ---------- Colisiones (en coordenadas locales del gabinete) ----------
-
-        private void MarkDucts()
+        private void Build(Terminal to)
         {
             var ducts = CableDucts.Active;
-            if (ducts == null) return;
-            for (int i = 2; i < P.Count - 2; i++)
-            {
-                Vector3 q = ducts.transform.InverseTransformPoint(P[i]);
-                if (ducts.DuctBox(q, Radius, out Vector3 dmin, out Vector3 dmax) && q.z >= dmin.z + 0.004f)
-                    _inDuct[i] = (true, dmin, dmax);
-            }
-        }
+            var space = ducts.transform;
+            var pts = new List<Vector2>(_trail);
+            if (!AtMax) pts.Add(_tip);
+            for (int pass = 0; pass < 4; pass++)
+                for (int i = 1; i < pts.Count - 1; i++) pts[i] = (pts[i - 1] + pts[i] * 2f + pts[i + 1]) * 0.25f;
 
-        private void Collide(Transform space, CableDucts ducts)
-        {
-            float plate = ducts.PlateZ - Radius;
-            for (int i = 2; i < P.Count - 1; i++)
+            // Altura: apoyado sobre la placa (también dentro de las canaletas) y por encima de las piezas.
+            float rest = ducts.PlateZ - 0.012f;
+            var z = new float[pts.Count];
+            for (int i = 0; i < pts.Count; i++)
             {
-                if (i == Grabbed) continue;
-                Vector3 p = space.InverseTransformPoint(P[i]);
-                Vector3 q = p;
-                if (q.z > plate) q.z = plate;
-                var box = _inDuct[i];
-                if (box.on && q.z < box.min.z - 0.003f) box.on = false;       // lo sacaron por la boca
-                if (!box.on && ducts.DuctBox(q, Radius, out Vector3 dmin, out Vector3 dmax) && q.z >= dmin.z + 0.004f)
-                    box = (true, dmin, dmax);                                  // cayó dentro de una canaleta
-                if (box.on)
-                {
-                    // Adentro de la canaleta: no atraviesa las paredes.
-                    q.x = Mathf.Clamp(q.x, box.min.x, box.max.x);
-                    q.y = Mathf.Clamp(q.y, box.min.y, box.max.y);
-                    q.z = Mathf.Min(q.z, box.max.z);
-                }
-                else if (ducts.DuctBox(q, Radius, out Vector3 bmin, out Vector3 bmax))
-                {
-                    q.x = Mathf.Clamp(q.x, bmin.x, bmax.x);
-                    q.y = Mathf.Clamp(q.y, bmin.y, bmax.y);
-                }
-                else
-                {
-                    // Por encima de las piezas: se apoya sobre ellas.
-                    foreach (var (min, max) in _obstacles)
-                    {
-                        if (q.x > min.x - Radius && q.x < max.x + Radius && q.y > min.y - Radius && q.y < max.y + Radius
-                            && q.z > min.z - Radius && q.z < max.z)
-                            q.z = min.z - Radius;
-                    }
-                }
-                _inDuct[i] = box;
-                if (q != p) P[i] = space.TransformPoint(q);
+                z[i] = rest;
+                foreach (var (min, max) in _obstacles)
+                    if (pts[i].x > min.x - 0.006f && pts[i].x < max.x + 0.006f && pts[i].y > min.y - 0.006f && pts[i].y < max.y + 0.006f)
+                        z[i] = Mathf.Min(z[i], min.z - Radius - 0.002f);
             }
+            for (int pass = 0; pass < 6; pass++)
+                for (int i = 1; i < z.Length - 1; i++) z[i] = Mathf.Min(z[i], (z[i - 1] + z[i + 1]) * 0.5f);
+
+            P.Clear();
+            P.Add(_start);
+            P.Add(_lead);
+            for (int i = 1; i < pts.Count; i++) P.Add(space.TransformPoint(new Vector3(pts[i].x, pts[i].y, z[i])));
+            if (to != null)
+            {
+                Vector3 end = TerminalEnd(to, out Vector3 endLead);
+                P.Add(endLead);
+                P.Add(end);
+            }
+            if (P.Count < 3) P.Add(_lead + (_lead - _start) * 0.5f);
         }
 
         public void CollectObstacles()

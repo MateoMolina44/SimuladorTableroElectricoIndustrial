@@ -47,6 +47,7 @@ namespace Tablero.Interaction
         private const float DragThresholdPx = 8f;
 
         private DinMountable _pressed;
+        private Vector2 _carryStart;
         private Vector2 _pressPos;
 
         /// <summary>Empieza a arrastrar una pieza nueva del catálogo.</summary>
@@ -58,6 +59,7 @@ namespace Tablero.Interaction
             _carriedFromCatalog = true;
             _carried.SetCollidersEnabled(false);
             _pressStartedInScene = false;
+            _carryStart = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
         }
 
         private void Update()
@@ -80,8 +82,9 @@ namespace Tablero.Interaction
                 if (mouse.leftButton.wasPressedThisFrame && !overUi) _pressStartedInScene = true;
 
                 bool release = mouse.leftButton.wasReleasedThisFrame && !overUi;
-                // Desde el catálogo se hace clic (no hace falta mantener): suelta en el próximo clic en escena.
-                if (release && (!_carriedFromCatalog || _pressStartedInScene)) Drop();
+                // Desde el almacén vale arrastrar y soltar, o clic en la pieza y otro clic en el riel.
+                bool dragged = (mouse.position.ReadValue() - _carryStart).magnitude > 40f;
+                if (release && (!_carriedFromCatalog || _pressStartedInScene || dragged)) Drop();
                 if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Discard();
                 return;
             }

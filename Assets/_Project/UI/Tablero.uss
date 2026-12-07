@@ -710,3 +710,57 @@
 .tb-with-catalog #catalog { bottom: 0; }
 #current-tool { height: 130px; width: 150px; }
 .tb-with-catalog #current-tool { height: 25%; }
+
+/* ---------- Layout flotante, en blanco y negro ---------- */
+.tb-root { color: rgb(255, 255, 255); }
+.tb-panel, #tool-tip, .tb-hint, #config, #meter {
+    background-color: rgb(10, 10, 10); border-color: rgba(255, 255, 255, 0.35); color: rgb(255, 255, 255);
+}
+#guide {
+    left: 24px; top: 27%; bottom: auto; right: auto; width: 300px; max-height: 46%;
+    border-radius: 8px; border-width: 1px; padding: 10px; background-color: rgb(10, 10, 10);
+}
+#guide-step { font-size: 16px; margin-top: 6px; }
+#guide-list { margin-top: 8px; }
+.guide-list-item { font-size: 11px; margin-bottom: 2px; }
+#catalog {
+    left: 2.5%; right: 2.5%; bottom: 12px; height: 23%; border-radius: 8px; border-width: 1px;
+    background-color: rgb(10, 10, 10); transition-property: translate; transition-duration: 0.18s;
+}
+#catalog.store--closed { translate: 0 130%; }
+#store-tab {
+    position: absolute; bottom: 0; left: 50%; translate: -50% 0; padding: 6px 28px; font-size: 14px;
+    -unity-font-style: bold; background-color: rgb(10, 10, 10); color: rgb(255, 255, 255);
+    border-top-left-radius: 8px; border-top-right-radius: 8px;
+}
+#cursor-icon {
+    position: absolute; width: 28px; height: 28px; padding: 5px; border-radius: 14px;
+    background-color: rgb(10, 10, 10); border-width: 1px; border-color: rgb(255, 255, 255); color: rgb(255, 255, 255);
+}
+.hud-icon { width: 100%; height: 100%; }
+.tb-hint { left: 20%; right: 20%; }
+#status { left: 24px; top: 48px; }
+#meter { left: 24px; }
+.tb-with-catalog #meter, .tb-with-catalog #params, .tb-with-catalog #config { bottom: 27%; }
+
+#catalog-title, #params-title, #config-title, #wire-popup-title, #meter-title, #menu-title, #menu-group,
+#card-title, #concept-term, #guide-step, .guide-list-item, #guide-explain, #guide-hint, #meter-explain,
+#wire-popup-advice, #config-status, #item-name, #card-subtitle, #card-text, #concept-text, #option-title { color: rgb(255, 255, 255); }
+#item-meta, #guide-progress, #option-desc, #menu-subtitle, #config-help { color: rgb(160, 160, 160); }
+
+.tb-chip, .tb-icon, .guide-button, .config-step, .config-action, .meter-mode, .card-button, .tb-tool, .menu-option, .card-concept, .tb-card {
+    background-color: rgb(30, 30, 30); border-color: rgba(255, 255, 255, 0.25); color: rgb(255, 255, 255);
+}
+.tb-chip:hover, .tb-icon:hover, .guide-button:hover, .config-step:hover, .config-action:hover, .card-button:hover, .tb-tool:hover, .menu-option:hover, .tb-card:hover {
+    background-color: rgb(75, 75, 75); border-color: rgb(255, 255, 255);
+}
+.tb-chip--active, .tb-icon--active, .tb-tool--active, .meter-mode--active, .card-button--primary, #energize.tb-energized, #guide-chip, #card-chip, #config-code {
+    background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);
+}
+.tb-card--needed { border-color: rgb(255, 255, 255); }
+#guide-bar-fill { background-color: rgb(255, 255, 255); }
+#guide-error { background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+#guide-hint { background-color: rgb(30, 30, 30); }
+#config-display, #meter-lcd { background-color: rgb(225, 225, 225); color: rgb(0, 0, 0); }
+#guide { width: 320px; }
+.guide-button { flex-shrink: 1; flex-basis: 0; margin: 0 2px; padding: 3px 0; font-size: 11px; min-width: 0; }

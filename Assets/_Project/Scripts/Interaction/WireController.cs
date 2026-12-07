@@ -27,7 +27,8 @@ namespace Tablero.Interaction
         private State _state;
         private Terminal _first;
         private Terminal _second;
-        private LineRenderer _preview;
+        private MeshFilter _preview;
+        private MeshRenderer _previewRenderer;
         private readonly CableRope _rope = new CableRope { MaxLength = MaxCable };
         /// <summary>Largo máximo de conductor que se puede desenrollar desde el borne (m).</summary>
         public const float MaxCable = 1.2f;
@@ -61,8 +62,8 @@ namespace Tablero.Interaction
 
         // Zoom automático de cada conexión: acercar al emisor (lo hace la guía) → alejar al tomar el cable →
         // acercar al receptor cuando el cursor llega → alejar para ver el cable terminado.
-        private const float NearSpan = 0.3f;
-        private const float ReceiverPx = 110f;
+        private const float NearSpan = 0.4f;
+        private const float ReceiverPx = 45f;
         private bool _receiverZoomed;
 
         private TableCamera Cam => _tools.CameraController;
@@ -105,58 +106,25 @@ namespace Tablero.Interaction
         {
             var go = new GameObject("Wire Preview");
             go.transform.SetParent(transform, false);
-            _preview = go.AddComponent<LineRenderer>();
-            _preview.sharedMaterial = _wireMaterial;
-            _preview.widthMultiplier = 0.0036f;
-            _preview.numCornerVertices = 3;
-            _preview.positionCount = PreviewPoints;
-            _preview.enabled = false;
+            _preview = go.AddComponent<MeshFilter>();
+            _previewRenderer = go.AddComponent<MeshRenderer>();
+            _previewRenderer.sharedMaterial = _wireMaterial;
+            _previewRenderer.enabled = false;
         }
 
-        private const int PreviewPoints = 24;
-
-        /// <summary>
-        /// Cable "en la mano": sale del borne por la ranura de la canaleta, va por adentro y sale hacia el cursor
-        /// (o hasta el borne apuntado), siempre por encima de la placa.
-        /// </summary>
+        /// <summary>Dibuja el cable en la mano con el mismo aspecto que los ya conectados.</summary>
         private void SetPreview(Terminal to, Vector3 cursor)
         {
-            if (_first == null || _rope.Count < 4) return;
-            Vector3 a = CableRope.TerminalEnd(_first, out Vector3 la);
-            Vector3 b, lb = default;
-            bool pinned = to != null;
-            if (pinned) b = CableRope.TerminalEnd(to, out lb);
-            else b = cursor;
-            // Largo máximo: con todo el cable desenrollado la punta no se aleja más.
-            if (_rope.AtMax && !pinned)
-            {
-                Vector3 prev = _rope.P[_rope.Count - 2];
-                if (Vector3.Distance(prev, b) > _rope.Rest) b = prev + (b - prev).normalized * _rope.Rest;
-            }
-            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
-            for (int k = 0; k < 3; k++)
-            {
-                _rope.PayOut();
-                _rope.Step(dt / 3f, a, la, b, lb, pinned);
-            }
-            _preview.positionCount = _rope.Count;
-            for (int i = 0; i < _rope.Count; i++) _preview.SetPosition(i, _rope.P[i]);
+            if (_first == null || CableDucts.Active == null) return;
+            _rope.Follow(cursor, to, Time.deltaTime);
+            var old = _preview.sharedMesh;
+            _preview.sharedMesh = WireMeshBuilder.Tube(_rope.P.ToArray(), _rope.Radius, 8, _preview.transform);
+            if (old != null) Destroy(old);
             var c = Wire.RoleColor(GuessRole(_first));
-            if (_rope.AtMax && !pinned) c = Color.Lerp(c, new Color(1f, 0.2f, 0.1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 10f));
-            _preview.startColor = _preview.endColor = c;
-        }
-
-        private void SetSag(Vector3 a, Vector3 b)
-        {
-            float d = Vector3.Distance(a, b);
-            float sag = Mathf.Min(d * 0.3f, 0.06f);
-            for (int i = 0; i < PreviewPoints; i++)
-            {
-                float t = i / (float)(PreviewPoints - 1);
-                Vector3 p = Vector3.Lerp(a, b, t);
-                p += Vector3.down * (sag * 4f * t * (1f - t));
-                _preview.SetPosition(i, p);
-            }
+            if (_rope.AtMax && to == null) c = Color.Lerp(c, new Color(1f, 0.2f, 0.1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 10f));
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_BaseColor", c);
+            _previewRenderer.SetPropertyBlock(block);
         }
 
         private void OnEnable() => DinMountable.MountChanged += OnMountChanged;
@@ -181,7 +149,7 @@ namespace Tablero.Interaction
             bool overUi = UiPointerGate.IsOverUi(_ui);
             Ray ray = _tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue());
             Hovered = overUi ? null : TerminalPicker.Pick(ray)
-                ?? TerminalPicker.PickNear(_tools.CameraController.Camera, mouse.position.ReadValue(), 16f);
+                ?? TerminalPicker.PickNear(_tools.CameraController.Camera, mouse.position.ReadValue(), 8f);
             if (Hovered != null && (Hovered.Owner == null || !Hovered.Owner.IsMounted)) Hovered = null;
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame) Cancel();
@@ -230,11 +198,10 @@ namespace Tablero.Interaction
                 _state = State.PickingSecond;
                 _armedSecond = true;
                 _dragging = true;
-                _preview.enabled = true;
-                _rope.InitAt(CableRope.TerminalEnd(_first, out Vector3 lead0), lead0);
                 _rope.Radius = 0.0018f;
-                _rope.CollectObstacles();
-                _preview.startColor = _preview.endColor = Wire.RoleColor(GuessRole(_first));
+                _rope.Begin(_first);
+                _previewRenderer.enabled = true;
+                SetPreview(null, _first.transform.position);
                 ZoomOutForWire();
             }
             else if (_state == State.PickingSecond)
@@ -282,7 +249,7 @@ namespace Tablero.Interaction
             _first = _second = null;
             _armedSecond = false;
             _dragging = false;
-            _preview.enabled = false;
+            _previewRenderer.enabled = false;
             if (_popup != null) _popup.style.display = DisplayStyle.None;
         }
 

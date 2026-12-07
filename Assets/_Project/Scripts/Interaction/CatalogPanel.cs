@@ -38,9 +38,10 @@ namespace Tablero.Interaction
         private readonly System.Collections.Generic.List<(Button button, ToolKind tool)> _toolButtons =
             new System.Collections.Generic.List<(Button, ToolKind)>();
         private CatalogPreviews _previews;
-        private Label _toolTip, _currentName;
-        private VisualElement _currentTool;
-        private IconElement _currentIcon;
+        private Label _toolTip, _storeTab;
+        private VisualElement _cursor;
+        private IconElement _cursorIcon;
+        private bool _storeOpen;
         private ScrollView _catalogList;
         private bool _paramsVisible;
         private Button _paramsButton;
@@ -70,13 +71,12 @@ namespace Tablero.Interaction
             root.AddToClassList("tb-root");
 
             _previews = GetComponent<CatalogPreviews>() ?? gameObject.AddComponent<CatalogPreviews>();
-            if (GetComponent<ToolModels>() == null) gameObject.AddComponent<ToolModels>().Init(_tools, _screwdriver, _document);
 
-            // Abajo: catálogo (1/4 de la pantalla) con filtros, miniaturas 3D y barra de desplazamiento.
+            // Abajo: el almacén, que se abre al acercar el mouse (filtros, miniaturas 3D y barra de desplazamiento).
             _catalog = new VisualElement { name = "catalog" };
             _catalog.AddToClassList("tb-panel");
             var head = new VisualElement { name = "catalog-head" };
-            head.Add(new Label("Catálogo") { name = "catalog-title" });
+            head.Add(new Label("Almacén") { name = "catalog-title" });
             var choices = new System.Collections.Generic.List<string> { FilterNeeded, FilterAll };
             choices.AddRange(Categories.Select(c => c.name));
             _chips.Clear();
@@ -122,14 +122,16 @@ namespace Tablero.Interaction
             root.Add(_toolbar);
             root.Add(_toolTip);
 
-            // Esquina inferior derecha: herramienta en uso.
-            _currentTool = new VisualElement { name = "current-tool", pickingMode = PickingMode.Ignore };
-            _currentTool.AddToClassList("tb-panel");
-            _currentIcon = new IconElement(HudIcon.Hand);
-            _currentName = new Label { name = "current-name" };
-            _currentTool.Add(_currentIcon);
-            _currentTool.Add(_currentName);
-            root.Add(_currentTool);
+            // Almacén cerrado: solo una pestaña.
+            _storeTab = new Label("▲  Almacén") { name = "store-tab", pickingMode = PickingMode.Ignore };
+            root.Add(_storeTab);
+
+            // Icono chico junto al cursor cuando hay algo con lo que interactuar.
+            _cursor = new VisualElement { name = "cursor-icon", pickingMode = PickingMode.Ignore };
+            _cursorIcon = new IconElement(HudIcon.Hand);
+            _cursor.Add(_cursorIcon);
+            _cursor.style.display = DisplayStyle.None;
+            root.Add(_cursor);
 
             _status = new Label { name = "status" };
             _status.AddToClassList("tb-panel");
@@ -189,7 +191,14 @@ namespace Tablero.Interaction
                 var cat = Categories.FirstOrDefault(c => c.name == f);
                 if (cat.kinds != null && !cat.kinds.Contains(def.Kind)) continue;
 
-                var item = new Button(() => _placement.BeginCarry(def));
+                var item = new Button();
+                // Al apretar ya se toma la pieza: se puede arrastrar y soltar sobre el riel.
+                item.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (e.button != 0) return;
+                    _placement.BeginCarry(def);
+                    _storeOpen = false;
+                }, TrickleDown.TrickleDown);
                 item.AddToClassList("tb-card");
                 if (needed > 0) item.AddToClassList("tb-card--needed");
                 var picture = new VisualElement { name = "card-picture", pickingMode = PickingMode.Ignore };
@@ -202,6 +211,11 @@ namespace Tablero.Interaction
                 string id = def.Id;
                 item.RegisterCallback<PointerEnterEvent>(_ => _previews.Hover(id));
                 item.RegisterCallback<PointerLeaveEvent>(_ => _previews.Hover(null));
+                item.RegisterCallback<PointerMoveEvent>(e =>
+                {
+                    var size = item.layout.size;
+                    _previews.Look(new Vector2(e.localPosition.x / size.x, e.localPosition.y / size.y) * 2f - Vector2.one, e.deltaPosition);
+                });
                 _catalogList.Add(item);
             }
             if (_catalogList.contentContainer.childCount == 0)
@@ -209,11 +223,6 @@ namespace Tablero.Interaction
                 _catalogList.Add(new Label("Esta tarea no necesita piezas nuevas: el tablero ya está armado.") { name = "item-meta" });
             }
         }
-
-        private static readonly (string name, HudIcon icon)[] ToolInfo =
-        {
-            ("Mano", HudIcon.Hand), ("Destornillador", HudIcon.Screwdriver), ("Cable", HudIcon.Wire), ("Multímetro", HudIcon.Multimeter),
-        };
 
         private Button IconButton(VisualElement parent, System.Func<string> tip, HudIcon icon, System.Action onClick)
         {
@@ -231,24 +240,53 @@ namespace Tablero.Interaction
             return b;
         }
 
-        /// <summary>
-        /// La cámara del tablero usa solo el espacio libre: a la derecha de la guía y arriba del catálogo.
-        /// </summary>
-        private void UpdateLayout(bool catalog)
+        /// <summary>El almacén se abre con el mouse abajo de todo y se cierra al alejarlo o al llevar una pieza.</summary>
+        private void UpdateStore(bool available)
         {
-            var root = _document.rootVisualElement;
-            var guide = root.Q("guide");
-            bool guideOn = guide != null && guide.resolvedStyle.display == DisplayStyle.Flex;
-            float width = root.resolvedStyle.width;
-            float left = guideOn && width > 0f ? Mathf.Clamp01(guide.resolvedStyle.width / width) : 0f;
-            if (float.IsNaN(left)) left = 0f;
-            float bottom = catalog ? 0.25f : 0f;
-            var rect = new Rect(left, bottom, 1f - left, 1f - bottom);
-            if (_tools.CameraController.Camera.rect != rect) _tools.CameraController.Camera.rect = rect;
-            _catalog.style.left = Length.Percent(left * 100f);
-            // Los paneles flotantes quedan dentro del área libre.
-            root.EnableInClassList("tb-with-guide", guideOn);
-            root.EnableInClassList("tb-with-catalog", catalog);
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse != null)
+            {
+                float y = mouse.position.ReadValue().y / Mathf.Max(1f, Screen.height);
+                if (!available || _placement.Carried != null || y > 0.29f) _storeOpen = false;
+                else if (y < 0.07f) _storeOpen = true;
+            }
+            _catalog.EnableInClassList("store--closed", !_storeOpen);
+            _document.rootVisualElement.EnableInClassList("tb-with-catalog", _storeOpen);
+            Show(_catalog, available);
+            Show(_storeTab, available && !_storeOpen);
+        }
+
+        private void UpdateCursorIcon(bool board)
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            HudIcon? icon = null;
+            if (board && mouse != null && !UiPointerGate.IsOverUi(_document) && _placement.Carried == null)
+            {
+                var cam = _tools.CameraController.Camera;
+                Vector2 screen = mouse.position.ReadValue();
+                Ray ray = cam.ScreenPointToRay(screen);
+                bool hit = Physics.Raycast(ray, out RaycastHit h, 5f);
+                bool terminal = TerminalPicker.Pick(ray) != null;
+                bool wire = hit && h.collider.GetComponent<Wire>() != null;
+                switch (_tools.Current)
+                {
+                    case ToolKind.Hand:
+                        if (wire || (hit && h.collider.GetComponentInParent<DinMountable>() != null)) icon = HudIcon.Hand;
+                        break;
+                    case ToolKind.Screwdriver: if (terminal) icon = HudIcon.Screwdriver; break;
+                    case ToolKind.Wire: if (terminal) icon = HudIcon.Wire; break;
+                    default: if (terminal || wire) icon = HudIcon.Multimeter; break;
+                }
+            }
+            Show(_cursor, icon != null);
+            if (icon == null) return;
+            if (_cursorIcon.Icon != icon.Value) _cursorIcon.Icon = icon.Value;
+            Vector2 m = mouse.position.ReadValue();
+            Vector2 p = RuntimePanelUtils.ScreenToPanel(_document.rootVisualElement.panel, new Vector2(m.x, Screen.height - m.y));
+            _cursor.style.left = p.x + 14f;
+            _cursor.style.top = p.y - 38f;
+            float scale = mouse.leftButton.isPressed ? 0.8f : 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 6f);
+            _cursor.style.scale = new Scale(new Vector3(scale, scale, 1f));
         }
 
         private void OnDisable()
@@ -267,10 +305,7 @@ namespace Tablero.Interaction
             UpdateTorqueTip(board);
             UpdateStatus(board);
             UpdateParameterInfo(board);
-            Show(_currentTool, board);
-            UpdateLayout(_catalog.style.display != DisplayStyle.None);
-            var meter = GetComponent<Multimeter>() ?? FindFirstObjectByType<Multimeter>();
-            if (meter != null) GetComponent<ToolModels>().SetProbe(meter.Red != null && meter.Black == null);
+            UpdateCursorIcon(board);
         }
 
         private void UpdateStatus(bool board)
@@ -279,7 +314,7 @@ namespace Tablero.Interaction
             bool on = _board.Energized;
             _energize.EnableInClassList("tb-energized", on);
             Show(_status, board && on);
-            Show(_catalog, board && !on && _tools.Current == ToolKind.Hand);
+            UpdateStore(board && !on && _tools.Current == ToolKind.Hand);
             if (!on) return;
 
             var a = _board.Analysis;
@@ -406,7 +441,7 @@ namespace Tablero.Interaction
 
             _torqueLabel.text = $"{t.Address}   {t.TorqueNm:0.00} N·m" + (t.TorqueNm <= 0f ? "  (suelto)" : "");
             _torqueFill.style.width = Length.Percent(t.TorqueNm / ScrewdriverController.MaxTorqueNm * 100f);
-            _torqueFill.style.backgroundColor = ScrewdriverController.TorqueColor(t.TorqueNm);
+            _torqueFill.style.backgroundColor = t.TorqueNm >= ScrewdriverController.GoodMinNm ? Color.white : new Color(0.5f, 0.5f, 0.5f);
 
             var panel = _document.rootVisualElement.panel;
             Vector2 mouse = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
@@ -424,9 +459,6 @@ namespace Tablero.Interaction
         private void OnToolChanged(ToolKind tool)
         {
             foreach (var (button, t) in _toolButtons) button.EnableInClassList("tb-icon--active", t == tool);
-            var info = ToolInfo[(int)tool];
-            _currentIcon.Icon = info.icon;
-            _currentName.text = info.name;
             _hint.text = tool switch
             {
                 ToolKind.Hand => "Clic en el catálogo y clic en un riel para encastrar · Arrastrá piezas montadas · Supr elimina · Energizado: clic opera palancas y pulsadores",

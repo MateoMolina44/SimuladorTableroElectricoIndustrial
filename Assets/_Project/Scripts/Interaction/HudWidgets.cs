@@ -104,11 +104,13 @@ namespace Tablero.Interaction
             public Transform Pivot;
             public RenderTexture Texture;
             public int Warmup;
-            public float Angle = 25f, Size;
+            public float Size;
+            public Vector2 Angle = new Vector2(25f, 0f), Velocity;
         }
 
         private readonly Dictionary<string, Stage> _stages = new Dictionary<string, Stage>();
         private Stage _hovered;
+        private Vector2 _look;
 
         public RenderTexture Get(ComponentDefinition def)
         {
@@ -118,7 +120,18 @@ namespace Tablero.Interaction
             return s.Texture;
         }
 
-        public void Hover(string id) => _hovered = id != null && _stages.TryGetValue(id, out var s) ? s : null;
+        public void Hover(string id)
+        {
+            _hovered = id != null && _stages.TryGetValue(id, out var s) ? s : null;
+            _look = Vector2.zero;
+        }
+
+        /// <summary>Posición del cursor sobre la tarjeta (-1..1) y cuánto se movió: la pieza mira hacia ahí.</summary>
+        public void Look(Vector2 position, Vector2 delta)
+        {
+            _look = position;
+            if (_hovered != null) _hovered.Velocity += new Vector2(-delta.x, -delta.y) * 6f;   // empujón: inercia
+        }
 
         private Stage Build(ComponentDefinition def, int index)
         {
@@ -149,7 +162,7 @@ namespace Tablero.Interaction
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 1.2f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.17f, 0.18f, 0.21f);
+            cam.backgroundColor = new Color(0.08f, 0.08f, 0.08f);
             var texture = new RenderTexture(256, 256, 24) { antiAliasing = 4 };
             cam.targetTexture = texture;
             float size = Mathf.Max(0.02f, bounds.extents.magnitude * 0.9f);
@@ -160,14 +173,17 @@ namespace Tablero.Interaction
 
         private void LateUpdate()
         {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             foreach (var s in _stages.Values)
             {
                 bool hot = s == _hovered;
-                float target = hot ? s.Angle + Time.unscaledDeltaTime * 120f : 25f;
-                bool moving = Mathf.Abs(target - s.Angle) > 0.1f;
-                s.Angle = hot ? target % 360f : Mathf.MoveTowardsAngle(s.Angle, 25f, Time.unscaledDeltaTime * 360f);
-                s.Pivot.localRotation = Quaternion.Euler(0f, s.Angle, 0f);
-                s.Camera.orthographicSize = Mathf.MoveTowards(s.Camera.orthographicSize, hot ? s.Size * 0.82f : s.Size, s.Size * Time.unscaledDeltaTime * 2f);
+                Vector2 goal = hot ? new Vector2(-_look.x * 45f, -_look.y * 28f) : new Vector2(25f, 0f);
+                // Resorte poco amortiguado: sigue al mouse con una ligera inercia.
+                s.Velocity += ((goal - s.Angle) * 60f - s.Velocity * 9f) * dt;
+                s.Angle += s.Velocity * dt;
+                bool moving = s.Velocity.sqrMagnitude > 0.5f || (goal - s.Angle).sqrMagnitude > 0.5f;
+                s.Pivot.localRotation = Quaternion.Euler(s.Angle.y, s.Angle.x, 0f);
+                s.Camera.orthographicSize = Mathf.MoveTowards(s.Camera.orthographicSize, hot ? s.Size * 0.82f : s.Size, s.Size * dt * 2f);
                 if (hot || moving) s.Warmup = Mathf.Max(s.Warmup, 2);
                 s.Camera.enabled = s.Warmup > 0;
                 if (s.Warmup > 0) s.Warmup--;

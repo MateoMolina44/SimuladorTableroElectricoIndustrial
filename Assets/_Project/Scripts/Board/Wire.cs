@@ -117,7 +117,7 @@ namespace Tablero.Board
         // gravedad (hacia la placa, el tablero está acostado), se apoya sobre la placa y las piezas, queda dentro
         // de las canaletas por las que pasa y se puede agarrar y tironear con la mano.
         private const float Segment = 0.012f;    // m entre partículas
-        private const float Slack = 1.12f;       // 12 % más largo que el recorrido: comba visible, cable flojo
+        private const float Slack = 1.05f;       // 12 % más largo que el recorrido: comba visible, cable flojo
         private const int Iterations = 24;
         private static readonly Vector3 Gravity = new Vector3(0f, -9.81f, 0f);
 
@@ -150,7 +150,7 @@ namespace Tablero.Board
             var pts = new List<Vector3>(path);
             pts[0] = EndA(out Vector3 la); pts[1] = la;
             pts[pts.Count - 1] = EndB(out Vector3 lb); pts[pts.Count - 2] = lb;
-            InitFrom(pts, 1.04f);
+            InitFrom(pts, 1.01f);
         }
 
         private void InitFrom(IReadOnlyList<Vector3> path, float slack)
@@ -266,6 +266,10 @@ namespace Tablero.Board
                 _pos[i] += v + Gravity * (h * h);
                 moved += v.sqrMagnitude;
             }
+
+            // Rigidez del conductor: suaviza los quiebres (un cable no hace zigzag).
+            for (int i = 2; i < n - 2; i++)
+                if (i != _grabbed) _pos[i] = Vector3.Lerp(_pos[i], (_pos[i - 1] + _pos[i + 1]) * 0.5f, 0.2f);
 
             Vector3 a = EndA(out Vector3 la), b = EndB(out Vector3 lb);
             var ducts = CableDucts.Active;

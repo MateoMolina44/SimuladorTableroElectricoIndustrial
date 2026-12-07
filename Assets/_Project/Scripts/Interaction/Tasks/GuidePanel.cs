@@ -227,13 +227,13 @@ namespace Tablero.Interaction.Tasks
             _hintOpen = !_hintOpen;
         }
 
-        /// <summary>Lista corta: el paso anterior, el actual y los próximos.</summary>
+        /// <summary>Lista corta: los dos pasos que vienen.</summary>
         private void RebuildList()
         {
             _list.Clear();
             var steps = _runner.Task.Steps;
             int current = _runner.CurrentIndex;
-            for (int k = Mathf.Max(0, current - 1); k < Mathf.Min(steps.Count, current + 7); k++)
+            for (int k = current + 1; k < Mathf.Min(steps.Count, current + 3); k++)
             {
                 string mark = k < current ? "✓" : k == current ? "▶" : "·";
                 var l = new Label($"{mark}  {steps[k].Title}");
