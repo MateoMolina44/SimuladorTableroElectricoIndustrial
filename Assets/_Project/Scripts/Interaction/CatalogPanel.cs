@@ -54,7 +54,6 @@ namespace Tablero.Interaction
         private VisualElement _toolbar;
         private Label _hint;
         private Label _focusPrompt;
-        private Button _energize;
         private Label _status;
         private VisualElement _params;
         private Label _paramInfo;
@@ -118,9 +117,6 @@ namespace Tablero.Interaction
             AddToolButton(column, "Multímetro  (4)", HudIcon.Multimeter, ToolKind.Multimeter);
             _paramsButton = IconButton(column, () => "Parámetros", HudIcon.Params, () => _paramsVisible = !_paramsVisible);
             _paramsButton.AddToClassList("tb-icon--separated");
-            _energize = IconButton(column, () => _board.Energized ? "Desenergizar" : "Energizar", HudIcon.Power,
-                () => _board.SetEnergized(!_board.Energized));
-            _energize.name = "energize";
             _toolbar.Add(column);
             root.Add(_toolbar);
             root.Add(_toolTip);
@@ -162,6 +158,10 @@ namespace Tablero.Interaction
             _torqueTip.Add(_torqueLabel);
             _torqueTip.Add(bar);
             root.Add(_torqueTip);
+
+            // Térmica general al costado del tablero (da y corta la tensión) y herramientas en 3D.
+            gameObject.AddComponent<MainBreaker>().Init(_board, _tools, _document);
+            gameObject.AddComponent<ToolModels>().Init(_tools, _document);
 
             _board.Tripped += OnTripped;
             _board.EnergizedChanged += OnEnergizedChanged;
@@ -272,14 +272,12 @@ namespace Tablero.Interaction
                 bool hit = Physics.Raycast(ray, out RaycastHit h, 5f);
                 bool terminal = TerminalPicker.Pick(ray) != null;
                 bool wire = hit && h.collider.GetComponent<Wire>() != null;
-                switch (_tools.Current)
+                if (MainBreaker.Instance != null && MainBreaker.Instance.Hovered) icon = HudIcon.Power;
+                else switch (_tools.Current)
                 {
                     case ToolKind.Hand:
                         if (wire || (hit && h.collider.GetComponentInParent<DinMountable>() != null)) icon = HudIcon.Hand;
                         break;
-                    case ToolKind.Screwdriver: if (terminal) icon = HudIcon.Screwdriver; break;
-                    case ToolKind.Wire: if (terminal) icon = HudIcon.Wire; break;
-                    default: if (terminal || wire) icon = HudIcon.Multimeter; break;
                 }
             }
             Show(_cursor, icon != null);
@@ -316,7 +314,6 @@ namespace Tablero.Interaction
         {
             if (_board == null) return;
             bool on = _board.Energized;
-            _energize.EnableInClassList("tb-energized", on);
             Show(_status, board && on);
             UpdateStore(board && !on && _tools.Current == ToolKind.Hand);
             if (!on) return;
@@ -450,8 +447,9 @@ namespace Tablero.Interaction
             var panel = _document.rootVisualElement.panel;
             Vector2 mouse = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
             Vector2 p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(mouse.x, Screen.height - mouse.y));
-            _torqueTip.style.left = p.x + 18f;
-            _torqueTip.style.top = p.y + 18f;
+            // Arriba del tornillo: la punta del destornillador queda a la vista.
+            _torqueTip.style.left = p.x - 85f;
+            _torqueTip.style.top = p.y - 190f;
         }
 
         private void AddToolButton(VisualElement parent, string text, HudIcon icon, ToolKind tool)

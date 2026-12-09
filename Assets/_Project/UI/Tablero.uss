@@ -741,3 +741,13 @@
 .activity-shade { -unity-background-scale-mode: stretch-to-fill; }
 .acc-card .activity-photo { transition-property: opacity; transition-duration: 0.28s; opacity: 0.35; }
 .acc--open .activity-photo { opacity: 0.6; }
+
+/* Brief: subtítulo y texto juntos, cerca de sus bordes */
+.acc--text .acc-content { justify-content: flex-start; padding: 12px 18px; }
+.brief-subtitle { margin-bottom: 8px; }
+#brief-title { margin-bottom: 14px; }
+#brief-bottom { margin-top: 14px; }
+.acc--text .acc-hit:focus { border-color: rgba(255, 255, 255, 0); }
+
+/* El multímetro 3D muestra la lectura: el panel queda para elegir modo y entender el valor */
+#meter-title, #meter-lcd { display: none; }

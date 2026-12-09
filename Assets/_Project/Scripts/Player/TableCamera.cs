@@ -34,6 +34,9 @@ namespace Tablero.Player
         /// <summary>Si devuelve true, la cámara ignora rueda y arrastres (el puntero está sobre la UI).</summary>
         public static Func<bool> InputBlocked;
 
+        /// <summary>Ancho mínimo de la vista general, para que entre lo que está al costado del tablero.</summary>
+        public static float MinOverviewSpan;
+
         public Camera Camera => _camera;
         public IReadOnlyList<CameraZone> Zones => _zones;
         public float Span => _span;
@@ -63,7 +66,7 @@ namespace Tablero.Player
             Vector3 ey = _board != null ? _board.up * _boardHalfSize.y : Vector3.forward * _boardHalfSize.y;
             float w = 2f * (Mathf.Abs(ex.x) + Mathf.Abs(ey.x));
             float h = 2f * (Mathf.Abs(ex.z) + Mathf.Abs(ey.z));
-            float span = Mathf.Max(w, h * aspect) * 1.08f;
+            float span = Mathf.Max(Mathf.Max(w, h * aspect) * 1.08f, MinOverviewSpan);
             FocusOn(_board != null ? _board.position : Vector3.zero, span, instant);
         }
 

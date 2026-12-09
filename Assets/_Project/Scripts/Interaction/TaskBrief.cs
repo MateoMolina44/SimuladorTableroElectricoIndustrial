@@ -12,7 +12,7 @@ namespace Tablero.Interaction
     /// </summary>
     public static class TaskBrief
     {
-        private const float Width = 704f, CardHeight = 380f;
+        private const float Width = 704f, CardHeight = 214f;
         private static readonly string[] Names = { "La situación", "Los datos", "Tu trabajo" };
 
         public static VisualElement Build(TaskDefinition task, Action back, Action start)

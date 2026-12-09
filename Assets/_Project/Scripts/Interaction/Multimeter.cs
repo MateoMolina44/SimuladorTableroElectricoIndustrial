@@ -21,7 +21,6 @@ namespace Tablero.Interaction
         private Mode _mode = Mode.Voltage;
         private Terminal _red, _black;
         private Wire _clamped;
-        private GameObject _redTip, _blackTip, _clampRing;
 
         private VisualElement _panel;
         private Label _lcd, _probes, _explain;
@@ -56,23 +55,7 @@ namespace Tablero.Interaction
         {
             if (_board == null) _board = FindFirstObjectByType<BoardSimulation>();
             BuildUi();
-            _redTip = Tip("Probe Red", new Color(0.85f, 0.08f, 0.06f));
-            _blackTip = Tip("Probe Black", new Color(0.05f, 0.05f, 0.05f));
-            _clampRing = Tip("Clamp", new Color(0.95f, 0.75f, 0.1f));
-            _clampRing.transform.localScale = new Vector3(0.016f, 0.004f, 0.016f);
-        }
-
-        private GameObject Tip(string name, Color c)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = name;
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(transform, false);
-            go.transform.localScale = new Vector3(0.006f, 0.012f, 0.006f);
-            var r = go.GetComponent<Renderer>();
-            r.material.color = c;
-            go.SetActive(false);
-            return go;
+            gameObject.AddComponent<MultimeterModel>().Init(this, _tools, _ui);
         }
 
         private void BuildUi()
@@ -112,13 +95,8 @@ namespace Tablero.Interaction
         {
             bool active = _tools != null && _tools.IsActive(ToolKind.Multimeter);
             if (_panel != null) _panel.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!active)
-            {
-                ShowTips(false);
-                return;
-            }
+            if (!active) return;
             HandleInput();
-            ShowTips(true);
             Refresh();
         }
 
@@ -126,6 +104,7 @@ namespace Tablero.Interaction
         {
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame || UiPointerGate.IsOverUi(_ui)) return;
+            if (MainBreaker.Instance != null && MainBreaker.Instance.Hovered) return;
             var cam = _tools.CameraController.Camera;
             Vector2 screen = mouse.position.ReadValue();
             Ray ray = cam.ScreenPointToRay(screen);
@@ -141,27 +120,6 @@ namespace Tablero.Interaction
             // Primer clic = punta roja; segundo = punta negra; un tercero vuelve a empezar.
             if (_red == null || (_red != null && _black != null)) { _red = t; _black = null; }
             else if (t != _red) _black = t;
-        }
-
-        private void ShowTips(bool on)
-        {
-            Place(_redTip, on && _mode == Mode.Voltage ? _red : null);
-            Place(_blackTip, on && _mode == Mode.Voltage ? _black : null);
-            bool clamp = on && _mode == Mode.Clamp && _clamped != null;
-            _clampRing.SetActive(clamp);
-            if (clamp)
-            {
-                var b = _clamped.GetComponent<Renderer>().bounds;
-                _clampRing.transform.position = b.center + Vector3.up * 0.01f;
-            }
-        }
-
-        private static void Place(GameObject tip, Terminal t)
-        {
-            tip.SetActive(t != null);
-            if (t == null) return;
-            tip.transform.position = t.transform.position + Vector3.up * 0.012f;
-            tip.transform.rotation = Quaternion.identity;
         }
 
         private void Refresh()
@@ -204,7 +162,8 @@ namespace Tablero.Interaction
             else if (energized && Energized(_clamped.A) && a.CoilsOn.Count > 0) amps = 0.04 * a.CoilsOn.Count + 0.02 * a.LightsOn.Count;
             Amps = (float)amps;
             _lcd.text = $"{amps:0.00} A";
-            _explain.text = power
+            // Con el contactor abierto el recorrido no existe, pero el cable sigue siendo de potencia.
+            _explain.text = power || _clamped.Role != ConductorRole.Control
                 ? (amps > 0.05 ? $"Corriente del motor: {amps:0.0} A. Compará con la nominal y con el ajuste de la protección."
                                : "Circuito de potencia sin corriente: el motor está parado o no le llega tensión.")
                 : "Cable de comando: lleva muy poca corriente (la bobina del contactor y las luces piloto).";

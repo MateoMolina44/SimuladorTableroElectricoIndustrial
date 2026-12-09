@@ -357,11 +357,16 @@ namespace Tablero.Interaction.Tasks
                 Title = title,
                 Phase = PhaseTest,
                 Explain = explain,
-                Hint = "Botón «Energizar» (el rayo, en la columna de la derecha). Con el tablero energizado no se pueden mover piezas ni cables: es como en la realidad.",
+                Hint = "Hacé clic en la térmica general, al costado derecho del tablero. Con el tablero energizado no se pueden mover piezas ni cables: es como en la realidad.",
+                Target = c => BreakerTarget(),
                 IsDone = c => c.Energized,
                 AutoSolve = c => c.Board.SetEnergized(true),
                 Latch = true,
             };
+
+        /// <summary>Acercar la cámara a la térmica general.</summary>
+        public static StepTarget BreakerTarget() =>
+            new StepTarget { Focus = MainBreaker.Instance != null ? MainBreaker.Instance.Bounds.center : (Vector3?)null, FocusSpan = 0.6f };
 
         public static TaskStep Do(string title, string explain, Func<TaskContext, bool> done, string hint = null,
             Func<TaskContext, StepTarget> target = null, bool latch = true, ToolKind? tool = null, Action<TaskContext> solve = null) =>

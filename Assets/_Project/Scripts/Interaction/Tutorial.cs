@@ -16,7 +16,7 @@ namespace Tablero.Interaction
         {
             public string Title, Text;
             public Func<VisualElement, Rect> Area;
-            public bool Store;
+            public bool Store, Centered;
         }
 
         private VisualElement _root, _shade, _card;
@@ -47,6 +47,24 @@ namespace Tablero.Interaction
             return new Rect(s.x * x, s.y * y, s.x * w, s.y * h);
         };
 
+        private static Rect Breaker(VisualElement root)
+        {
+            var breaker = MainBreaker.Instance;
+            var cam = UnityEngine.Camera.main;
+            if (breaker == null || cam == null || root.panel == null) return default;
+            var b = breaker.Bounds;
+            var r = new Rect();
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                var sp = cam.WorldToScreenPoint(corner);
+                var p = root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, UnityEngine.Screen.height - sp.y)));
+                if (i == 0) r = new Rect(p, Vector2.zero);
+                else r = Rect.MinMaxRect(Mathf.Min(r.xMin, p.x), Mathf.Min(r.yMin, p.y), Mathf.Max(r.xMax, p.x), Mathf.Max(r.yMax, p.y));
+            }
+            return Inflate(r, 10f);
+        }
+
         private static Rect Inflate(Rect r, float by) => new Rect(r.x - by, r.y - by, r.width + by * 2f, r.height + by * 2f);
 
         public void Init(UIDocument ui, CatalogPanel catalog)
@@ -56,7 +74,7 @@ namespace Tablero.Interaction
             _pages = new[]
             {
                 P("El tablero", "Acá se arma el circuito. Rueda del mouse: zoom. Botón derecho o WASD: moverse. Tecla 0: ver todo.",
-                    Screen(0.15f, 0.01f, 0.73f, 0.98f)),
+                    Screen(0.15f, 0.01f, 0.73f, 0.98f), centered: true),
                 P("El seguimiento", "El paso actual con sus mini-pasos: se tachan a medida que los completás. La lamparita te da una ayuda y acerca la cámara.",
                     Element("track")),
                 P("El almacén", "Acercá el mouse abajo de todo para abrirlo. Arrastrá una pieza hasta un riel y soltala para encastrarla.",
@@ -66,7 +84,8 @@ namespace Tablero.Interaction
                 P("Cable (3)", "Arrastrá desde un borne, llevá el cable por las canaletas y soltalo sobre el otro. La sección y el color salen solos.", Tool(2)),
                 P("Multímetro (4)", "Mide tensión entre dos bornes o, con la pinza, la corriente de un cable.", Tool(3)),
                 P("Parámetros", "Cambia la carga, el largo del cable, la temperatura y la sección del alimentador, y muestra la coordinación.", Tool(4)),
-                P("Energizar", "Da tensión al tablero. Recién ahí funcionan los pulsadores, la máquina y las protecciones. Para modificar algo, desenergizá.", Tool(5)),
+                P("Térmica general", "Está al costado del tablero: un clic la sube y da tensión. Recién ahí funcionan los pulsadores, la máquina y las protecciones. Para modificar algo, bajala.",
+                    Breaker),
                 P("¡Listo!", "Escape abre las opciones (ahí podés releer el problema, repetir este tutorial o volver al menú). Ahora seguí los pasos.", _ => default),
             };
 
@@ -94,8 +113,8 @@ namespace Tablero.Interaction
             Go(0);
         }
 
-        private static Page P(string title, string text, Func<VisualElement, Rect> area, bool store = false) =>
-            new Page { Title = title, Text = text, Area = area, Store = store };
+        private static Page P(string title, string text, Func<VisualElement, Rect> area, bool store = false, bool centered = false) =>
+            new Page { Title = title, Text = text, Area = area, Store = store, Centered = centered };
 
         public void Go(int index)
         {
@@ -144,7 +163,7 @@ namespace Tablero.Interaction
             const float w = 380f;
             float h = _card.layout.height > 0f ? _card.layout.height : 200f;
             float x, y;
-            if (goal.width <= 0f) { x = (size.x - w) * 0.5f; y = (size.y - h) * 0.5f; }
+            if (goal.width <= 0f || _pages[_index].Centered) { x = (size.x - w) * 0.5f; y = (size.y - h) * 0.5f; }
             else if (goal.xMax + w + 24f < size.x) { x = goal.xMax + 18f; y = goal.center.y - h * 0.5f; }
             else if (goal.x - w - 24f > 0f) { x = goal.x - w - 18f; y = goal.center.y - h * 0.5f; }
             else { x = (size.x - w) * 0.5f; y = goal.y > h + 24f ? goal.y - h - 18f : goal.yMax + 18f; }

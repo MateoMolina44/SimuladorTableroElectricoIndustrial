@@ -507,8 +507,8 @@ namespace Tablero.Interaction.Tasks
                     c => c.Board.Result.HottestTerminalTempC > 65,
                     "Podés seguir usando el tablero mientras tanto; tarda un poco, como en la realidad.").In("Reproducí la falla"),
                 Do("Desenergizá antes de tocar los bornes",
-                    "Nunca se ajusta un borne con tensión. Cortá con el botón «Desenergizar».",
-                    c => !c.Energized).In("Trabajá sin tensión"),
+                    "Nunca se ajusta un borne con tensión. Cortá bajando la térmica general, al costado del tablero.",
+                    c => !c.Energized, null, c => BreakerTarget()).In("Trabajá sin tensión"),
                 Measure("KM1.1", "KM1.3", 0f, 1f, "Comprobá que no haya tensión",
                     "Antes de tocar un borne se mide: entre L1 y L2 del contactor tiene que dar 0 V. Recién ahí es seguro " +
                     "trabajar. (Es la regla de oro: cortar, verificar ausencia de tensión y recién después tocar.)",
@@ -549,7 +549,7 @@ namespace Tablero.Interaction.Tasks
                 Do("Observá el disparo de Q1",
                     "Q1 cortó instantáneamente: disparo MAGNÉTICO. Eso significa cortocircuito: dos fases se tocan.",
                     c => c.Piece("Q1") != null && !c.Piece("Q1").IsOn).In("Reproducí la falla"),
-                Do("Desenergizá", "Antes de revisar cables, siempre sin tensión.", c => !c.Energized).In("Repará la falla"),
+                Do("Desenergizá", "Antes de revisar cables, siempre sin tensión: bajá la térmica general.", c => !c.Energized, null, c => BreakerTarget()).In("Repará la falla"),
                 Do("Encontrá el cable con pelado largo y rehacelo",
                     "Revisá las salidas de Q1: un cable tiene demasiado cobre a la vista y toca la fase vecina. " +
                     "Con la herramienta Cable, apuntá al cable y apretá Supr para quitarlo; después hacelo de nuevo " +
