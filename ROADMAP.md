@@ -1,6 +1,6 @@
 # ROADMAP.md
 
-Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 1 commit + push.
+Entrega: **miércoles 2026-12-09 (demo funcional, solo PC)**. Cada tarea terminada = 1 commit + push.
 
 ## Viernes 04 — Base y simulación
 - [x] Documentación base y decisiones (DECISIONS.md)
@@ -41,11 +41,36 @@ Entrega: **lunes 2026-12-07 (demo funcional, solo PC)**. Cada tarea terminada = 
 - [x] Multímetro (tensión con puntas, pinza amperométrica) con explicación de cada lectura
 - [x] Animaciones en vivo: pilotos que encienden, indicador del contactor, botones que se hunden, corriente por los cables
 
-## Lunes 07 — Entrega
-- [ ] Build Windows, prueba completa de los 3 escenarios, video de respaldo
+## Miércoles 09 — Entrega
+- [x] Herramientas 3D animadas y térmica general para energizar
+- [x] Build Windows probado: las 8 actividades se completan solas dentro del ejecutable
+- [ ] Recorrida a mano con el mouse (almacén, arrastrar cables, tutorial, menú de Escape)
+- [ ] Video de respaldo
+- [ ] Localización ES/EN
 
-## Trabajo futuro
-- Taller con pedidos, presupuesto, tienda y puntaje (estilo PC Building Simulator)
-- Componentes de ampliación (PLC, HMI, fuente 24 V…)
-- Corte/pelado físico con herramientas
-- Soporte VR
+## Cómo seguir (sugerencias, en orden)
+
+### 1. Que se pueda evaluar (1 a 2 semanas)
+- Pruebas con 3 a 5 personas del rubro o alumnos: dónde se traban, cuánto tardan, qué texto no entienden.
+- Puntaje por actividad (tiempo, pistas, correcciones, disparos) con una nota final; el CSV ya guarda los datos.
+- Progreso guardado: qué actividades se completaron y con qué puntaje, visible en el selector.
+- Modo examen: sin resaltados ni pistas.
+
+### 2. Realismo del oficio (1 mes)
+- Pelado, puntera y crimpado como pasos con herramienta propia.
+- Verificar ausencia de tensión como paso obligatorio antes de tocar bornes, con bloqueo y etiquetado (LOTO).
+- Diagnóstico: fallas al azar (cable cortado, bobina quemada, contacto pegado) que se encuentran midiendo.
+- Multímetro con continuidad y resistencia.
+- Esquema unifilar y de comando consultable mientras se arma.
+
+### 3. Pulido (en paralelo)
+- Sonidos grabados (térmica, destornillador, contactor) en lugar de los generados.
+- Modelos de las herramientas hechos en Blender, con la mano que las sostiene.
+- Opciones: volumen, sensibilidad, tamaño de texto, colores aptos para daltonismo.
+- Localización ES/EN.
+
+### 4. Ampliación (largo plazo)
+- Taller con pedidos, presupuesto, tienda y puntaje (estilo PC Building Simulator).
+- Componentes nuevos: PLC, HMI, fuente 24 V, arrancador suave, estrella-triángulo.
+- Editor de actividades para docentes y reporte por alumno.
+- Soporte VR.
