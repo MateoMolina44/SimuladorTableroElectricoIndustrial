@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace Tablero.Interaction
 {
-    public enum HudIcon { Hand, Screwdriver, Wire, Multimeter, Params, Power, Info, Back }
+    public enum HudIcon { Hand, Screwdriver, Wire, Multimeter, Params, Power, Info, Back, Bulb, Check }
 
     /// <summary>Icono vectorial del HUD (dibujado con Painter2D, sin texturas).</summary>
     public sealed class IconElement : VisualElement
@@ -84,6 +84,14 @@ namespace Tablero.Interaction
                     Circle(.34f, .25f, .08f);
                     Circle(.66f, .5f, .08f);
                     Circle(.44f, .75f, .08f);
+                    break;
+                case HudIcon.Bulb:
+                    Circle(.5f, .38f, .26f);
+                    Line(.39f, .62f, .39f, .74f, .61f, .74f, .61f, .62f);
+                    Line(.42f, .88f, .58f, .88f);
+                    break;
+                case HudIcon.Check:
+                    Line(.16f, .52f, .42f, .78f, .86f, .24f);
                     break;
                 case HudIcon.Back:
                     Line(.82f, .5f, .2f, .5f);

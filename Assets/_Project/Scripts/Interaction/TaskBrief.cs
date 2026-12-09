@@ -23,14 +23,13 @@ namespace Tablero.Interaction
             root.AddToClassList("tb-panel");
             root.Add(new Label(task.Title) { name = "brief-title" });
 
+            // Primer párrafo: la situación. Último: tu trabajo. Lo del medio (uno o varios): los datos.
             var paragraphs = task.Problem.Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
+            var texts = new List<(string name, string text)> { (Names[0], paragraphs[0]) };
+            if (paragraphs.Length > 2) texts.Add((Names[1], string.Join("\n\n", paragraphs.Skip(1).Take(paragraphs.Length - 2))));
+            if (paragraphs.Length > 1) texts.Add((Names[2], paragraphs[paragraphs.Length - 1]));
             var cards = new List<(string name, Func<VisualElement> content)>();
-            for (int i = 0; i < paragraphs.Length; i++)
-            {
-                string text = paragraphs[i];
-                string name = paragraphs.Length == 3 ? Names[i] : i == 0 ? Names[0] : i == paragraphs.Length - 1 ? Names[2] : "Los datos";
-                cards.Add((name, () => Text(text)));
-            }
+            foreach (var (name, text) in texts) cards.Add((name, () => Text(text)));
             var factory = UnityEngine.Object.FindFirstObjectByType<ComponentFactory>();
             if (factory != null && task.Parts.Count > 0) cards.Add(("Vas a usar", () => Parts(task, factory, previews)));
 

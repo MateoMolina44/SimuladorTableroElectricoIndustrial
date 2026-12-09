@@ -57,8 +57,8 @@ namespace Tablero.Interaction
             {
                 P("El tablero", "Acá se arma el circuito. Rueda del mouse: zoom. Botón derecho o WASD: moverse. Tecla 0: ver todo.",
                     Screen(0.15f, 0.01f, 0.73f, 0.98f)),
-                P("La guía", "Te dice el paso actual y los que vienen. «¿Por qué?» explica el motivo, «Pista» ayuda, «Mostrar» acerca la cámara y «Problema» repite el enunciado.",
-                    Element("guide")),
+                P("El seguimiento", "El paso actual con sus mini-pasos: se tachan a medida que los completás. La lamparita te da una ayuda y acerca la cámara.",
+                    Element("track")),
                 P("El almacén", "Acercá el mouse abajo de todo para abrirlo. Arrastrá una pieza hasta un riel y soltala para encastrarla.",
                     Element("catalog"), true),
                 P("Mano (1)", "Mueve las piezas montadas, abre su configuración con un clic, tironea cables y, con el tablero energizado, acciona palancas y pulsadores.", Tool(0)),
@@ -67,7 +67,7 @@ namespace Tablero.Interaction
                 P("Multímetro (4)", "Mide tensión entre dos bornes o, con la pinza, la corriente de un cable.", Tool(3)),
                 P("Parámetros", "Cambia la carga, el largo del cable, la temperatura y la sección del alimentador, y muestra la coordinación.", Tool(4)),
                 P("Energizar", "Da tensión al tablero. Recién ahí funcionan los pulsadores, la máquina y las protecciones. Para modificar algo, desenergizá.", Tool(5)),
-                P("¡Listo!", "Escape abre las opciones (ahí podés repetir este tutorial o volver al menú). Ahora seguí los pasos de la guía.", _ => default),
+                P("¡Listo!", "Escape abre las opciones (ahí podés releer el problema, repetir este tutorial o volver al menú). Ahora seguí los pasos.", _ => default),
             };
 
             _shade = new VisualElement { name = "tutorial-shade" };   // además frena los clics al juego

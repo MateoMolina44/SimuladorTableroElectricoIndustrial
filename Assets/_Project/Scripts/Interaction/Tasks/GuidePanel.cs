@@ -6,8 +6,8 @@ using UnityEngine.UIElements;
 namespace Tablero.Interaction.Tasks
 {
     /// <summary>
-    /// HUD de la guía (UI Toolkit): tarjeta del problema al empezar, paso actual con explicación, error y pista,
-    /// lista de pasos y resumen al terminar.
+    /// HUD de la actividad (UI Toolkit): seguimiento arriba a la izquierda (paso numerado con sus mini-pasos y la
+    /// pista), el brief del problema y el resumen al terminar.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class GuidePanel : MonoBehaviour
@@ -19,13 +19,14 @@ namespace Tablero.Interaction.Tasks
         public Action BackToMenu;
         public Action Retry;
 
-        private VisualElement _panel;
-        private Label _chip, _title, _progressText, _stepTitle, _explain, _error, _hint;
-        private VisualElement _progressFill;
-        private Button _hintButton, _showButton;
-        private ScrollView _list;
+        private VisualElement _panel, _minis, _help, _next;
+        private Label _number, _stepTitle, _error, _explain, _tip, _nextNumber, _nextTitle, _currentMini;
+        private Button _hintButton;
         private VisualElement _modal;
         private int _shownStep = -2;
+        private int _shownPhase = -1;
+        private float _swapAt;
+        private string _currentText;
         private bool _hintOpen;
         private Vector3? _lastFocus;
         private float _lastSpan;
@@ -35,44 +36,34 @@ namespace Tablero.Interaction.Tasks
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
 
-            _panel = new VisualElement { name = "guide" };
-            _panel.AddToClassList("tb-panel");
-            var header = new VisualElement { name = "guide-header" };
-            _chip = new Label { name = "guide-chip" };
-            _title = new Label { name = "guide-title" };
-            header.Add(_chip);
-            header.Add(_title);
-            _panel.Add(header);
+            _panel = new VisualElement { name = "track" };
 
-            var bar = new VisualElement { name = "guide-bar" };
-            _progressFill = new VisualElement { name = "guide-bar-fill" };
-            bar.Add(_progressFill);
-            _panel.Add(bar);
-            _progressText = new Label { name = "guide-progress" };
-            _panel.Add(_progressText);
+            var block = Block(out _number, out var body);
+            var head = new VisualElement();
+            head.AddToClassList("track-head");
+            _stepTitle = new Label { name = "track-title" };
+            _hintButton = new Button(ToggleHint) { name = "track-hint", tooltip = "Pista" };
+            _hintButton.Add(new IconElement(HudIcon.Bulb));
+            head.Add(_stepTitle);
+            head.Add(_hintButton);
+            body.Add(head);
+            _minis = new VisualElement { name = "track-minis" };
+            body.Add(_minis);
+            _error = new Label { name = "track-error" };
+            body.Add(_error);
+            _help = new VisualElement { name = "track-help" };
+            _explain = new Label { name = "track-explain" };
+            _tip = new Label { name = "track-tip" };
+            _help.Add(_explain);
+            _help.Add(_tip);
+            body.Add(_help);
+            _panel.Add(block);
 
-            _stepTitle = new Label { name = "guide-step" };
-            _explain = new Label { name = "guide-explain" };
-            _error = new Label { name = "guide-error" };
-            _hint = new Label { name = "guide-hint" };
-            _panel.Add(_stepTitle);
-            _explain.style.display = DisplayStyle.None;
-            _panel.Add(_explain);
-            _panel.Add(_error);
-            _panel.Add(_hint);
-
-            var buttons = new VisualElement { name = "guide-buttons" };
-            _hintButton = GuideButton("Pista", ToggleHint);
-            _showButton = GuideButton("Mostrar", FocusTarget);
-            buttons.Add(GuideButton("¿Por qué?", () =>
-                _explain.style.display = _explain.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None));
-            buttons.Add(_hintButton);
-            buttons.Add(_showButton);
-            buttons.Add(GuideButton("Problema", () => ShowProblem(false)));
-            _panel.Add(buttons);
-
-            _list = new ScrollView { name = "guide-list" };
-            _panel.Add(_list);
+            _next = Block(out _nextNumber, out var nextBody);
+            _next.AddToClassList("track-block--next");
+            _nextTitle = new Label { name = "track-next" };
+            nextBody.Add(_nextTitle);
+            _panel.Add(_next);
 
             _panel.style.display = DisplayStyle.None;
             root.Add(_panel);
@@ -92,11 +83,17 @@ namespace Tablero.Interaction.Tasks
             _runner.Finished -= ShowSummary;
         }
 
-        private static Button GuideButton(string text, Action onClick)
+        private static VisualElement Block(out Label number, out VisualElement body)
         {
-            var b = new Button(onClick) { text = text };
-            b.AddToClassList("guide-button");
-            return b;
+            var block = new VisualElement();
+            block.AddToClassList("track-block");
+            number = new Label();
+            number.AddToClassList("track-number");
+            body = new VisualElement();
+            body.AddToClassList("track-body");
+            block.Add(number);
+            block.Add(body);
+            return block;
         }
 
         /// <summary>Muestra la tarjeta del problema. Al empezar, el botón arranca los pasos.</summary>
@@ -156,35 +153,27 @@ namespace Tablero.Interaction.Tasks
 
         private void OnStepChanged(int index)
         {
-            _hintOpen = false;
+            SetHelp(false);
             FocusTarget();
         }
 
         private void Update()
         {
             if (_panel == null || _runner.Task == null || !_runner.Started || _runner.Completed) return;
-            var task = _runner.Task;
             int i = _runner.CurrentIndex;
             var step = _runner.Current;
             if (step == null) return;
 
-            if (i != _shownStep)
+            if (i != _shownStep) Refresh(i);
+            else if (_swapAt > 0f && Time.unscaledTime >= _swapAt) Render(i);
+
+            if (_currentMini != null && step.Progress != null && _swapAt <= 0f)
             {
-                _shownStep = i;
-                _chip.text = TaskDefinition.DifficultyName(task.Difficulty);
-                _title.text = task.Title;
-                _progressText.text = $"Paso {i + 1} de {task.Steps.Count}";
-                _progressFill.style.width = Length.Percent(100f * i / task.Steps.Count);
-                _stepTitle.text = step.Title;
-                _explain.text = step.Explain;
-                _explain.style.display = DisplayStyle.None;
-                _hint.text = step.Hint ?? "";
-                _hintButton.SetEnabled(!string.IsNullOrEmpty(step.Hint));
-                RebuildList();
+                var (done, total) = step.Progress(_runner.Context);
+                _currentMini.text = total > 1 ? $"{_currentText}  ({done}/{total})" : _currentText;
             }
-            _hint.style.display = _hintOpen && !string.IsNullOrEmpty(step.Hint) ? DisplayStyle.Flex : DisplayStyle.None;
+
             bool hasFocus = Desired(out Vector3 fp, out float fs);
-            _showButton.SetEnabled(hasFocus || _runner.CurrentTarget?.Focus != null);
             // Mientras se lleva un cable (o recién conectado) manda el control de cables; al volver, re-enfocar.
             if (!hasFocus) _lastFocus = null;
             // Zoom automático: cuando el objetivo cambia (paso nuevo, siguiente cable, o se agarró la punta del cable).
@@ -196,27 +185,109 @@ namespace Tablero.Interaction.Tasks
             _error.style.display = string.IsNullOrEmpty(err) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
-        private void ToggleHint()
+        /// <summary>Cambió el mini-paso. Si además se completó el paso grande, se lo muestra tildado un momento.</summary>
+        private void Refresh(int index)
         {
-            if (!_hintOpen) _runner.HintsUsed++;
-            _hintOpen = !_hintOpen;
+            _shownStep = index;
+            var steps = _runner.Task.Steps;
+            Phase(index, out int number, out _, out _, out _);
+            if (_shownPhase > 0 && number == _shownPhase + 1)
+            {
+                foreach (var mini in _minis.Children()) Mark(mini, true);
+                _currentMini = null;
+                _swapAt = Time.unscaledTime + 1.1f;
+                return;
+            }
+            Render(index);
         }
 
-        /// <summary>Lista corta: los dos pasos que vienen.</summary>
-        private void RebuildList()
+        private void Render(int index)
         {
-            _list.Clear();
+            _swapAt = 0f;
             var steps = _runner.Task.Steps;
-            int current = _runner.CurrentIndex;
-            for (int k = current + 1; k < Mathf.Min(steps.Count, current + 3); k++)
+            Phase(index, out int number, out int first, out int end, out int total);
+            _shownPhase = number;
+            _number.text = number.ToString();
+            _stepTitle.text = steps[first].Phase;
+            _explain.text = steps[index].Explain;
+            _tip.text = steps[index].Hint ?? "";
+            _tip.style.display = string.IsNullOrEmpty(steps[index].Hint) ? DisplayStyle.None : DisplayStyle.Flex;
+
+            _minis.Clear();
+            _currentMini = null;
+            for (int k = first; k < end; k++)
             {
-                string mark = k < current ? "✓" : k == current ? "▶" : "·";
-                var l = new Label($"{mark}  {steps[k].Title}");
-                l.AddToClassList("guide-list-item");
-                if (k < current) l.AddToClassList("guide-list-item--done");
-                if (k == current) l.AddToClassList("guide-list-item--current");
-                _list.Add(l);
+                var row = new VisualElement();
+                row.AddToClassList("mini");
+                var box = new VisualElement();
+                box.AddToClassList("mini-box");
+                var label = new Label(Short(steps[k]));
+                label.AddToClassList("mini-text");
+                row.Add(box);
+                row.Add(label);
+                if (k < index) Mark(row, true);
+                if (k == index)
+                {
+                    row.AddToClassList("mini--current");
+                    _currentMini = label;
+                    _currentText = label.text;
+                }
+                _minis.Add(row);
             }
+
+            _next.style.display = number < total ? DisplayStyle.Flex : DisplayStyle.None;
+            if (number < total)
+            {
+                _nextNumber.text = (number + 1).ToString();
+                _nextTitle.text = steps[end].Phase;
+            }
+        }
+
+        /// <summary>Tilda y tacha un mini-paso.</summary>
+        private static void Mark(VisualElement row, bool done)
+        {
+            if (!done || row.ClassListContains("mini--done")) return;
+            row.RemoveFromClassList("mini--current");
+            row.AddToClassList("mini--done");
+            row.Q(className: "mini-box").Add(new IconElement(HudIcon.Check));
+            var label = row.Q<Label>(className: "mini-text");
+            label.text = $"<s>{label.text}</s>";
+        }
+
+        /// <summary>Paso grande al que pertenece un mini-paso: su número (desde 1), su rango y cuántos hay.</summary>
+        private void Phase(int index, out int number, out int first, out int end, out int total)
+        {
+            var steps = _runner.Task.Steps;
+            number = 0; first = 0; end = steps.Count; total = 0;
+            for (int k = 0; k < steps.Count; k++)
+            {
+                if (k > 0 && steps[k].Phase == steps[k - 1].Phase) continue;
+                total++;
+                if (k <= index) { number = total; first = k; }
+                else if (end == steps.Count) end = k;
+            }
+        }
+
+        private static string Short(TaskStep step)
+        {
+            // El nombre del paso grande ya dice si es potencia o comando.
+            string t = step.Title.Replace("Potencia: ", "").Replace("Comando: ", "");
+            return char.ToUpper(t[0]) + t.Substring(1);
+        }
+
+        private void ToggleHint()
+        {
+            bool open = _help.style.display == DisplayStyle.None;
+            SetHelp(open);
+            if (!open) return;
+            _runner.HintsUsed++;
+            FocusTarget();
+        }
+
+        private void SetHelp(bool open)
+        {
+            _help.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            _hintButton.EnableInClassList("track-hint--open", open);
         }
 
         /// <summary>El tutorial mantiene la vista general mientras explica.</summary>

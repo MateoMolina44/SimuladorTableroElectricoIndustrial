@@ -58,6 +58,10 @@ namespace Tablero.Interaction.Tasks
     public sealed class TaskStep
     {
         public string Title;
+        /// <summary>Paso grande del seguimiento al que pertenece (los consecutivos con el mismo nombre van juntos).</summary>
+        public string Phase;
+        /// <summary>Avance parcial (hechos, total) cuando el mini-paso son varias cosas.</summary>
+        public Func<TaskContext, (int done, int total)> Progress;
         /// <summary>Qué hacer y por qué, en lenguaje simple.</summary>
         public string Explain;
         /// <summary>Detalle extra que se revela con "Pista".</summary>
@@ -72,6 +76,8 @@ namespace Tablero.Interaction.Tasks
         public ToolKind? Tool;
         /// <summary>Resolución automática (pruebas y modo demostración).</summary>
         public Action<TaskContext> AutoSolve;
+
+        public TaskStep In(string phase) { Phase = phase; return this; }
     }
 
     /// <summary>Acceso al tablero para tareas: alias de piezas, bornes, cables y lecturas.</summary>
@@ -204,13 +210,21 @@ namespace Tablero.Interaction.Tasks
     /// <summary>Fábrica de pasos típicos.</summary>
     public static class Steps
     {
+        public const string PhasePlace = "Colocá las piezas";
+        public const string PhasePower = "Cableá la potencia";
+        public const string PhaseControl = "Cableá el comando";
+        public const string PhaseTighten = "Ajustá los bornes";
+        public const string PhaseConfigure = "Configurá los equipos";
+        public const string PhaseTest = "Probá el funcionamiento";
+
         public static TaskStep Place(string alias, string defId, int rail, string title, string explain, string hint = null) =>
             new TaskStep
             {
                 Title = title,
+                Phase = PhasePlace,
                 Explain = explain,
-                Hint = hint ?? "Abrí el catálogo (filtro «Necesarias»), hacé clic en la pieza y llevala hasta el lugar marcado " +
-                       "con la línea punteada: cerca del lugar se encastra sola. Hacé clic para soltarla.",
+                Hint = hint ?? "Acercá el mouse abajo para abrir el almacén y arrastrá la pieza hasta el lugar marcado " +
+                       "con la línea punteada: cerca del lugar se encastra sola.",
                 Tool = ToolKind.Hand,
                 IsDone = c => c.IsPlaced(alias, defId),
                 AutoSolve = c => c.Place(alias, defId, rail),
@@ -230,9 +244,11 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = wires.All(w => w.section < 2f) ? PhaseControl : PhasePower,
+                Progress = c => (wires.Count(w => WireOk(c, w.a, w.b, w.section, w.role)), wires.Length),
                 Explain = explain,
-                Hint = hint ?? "Con la herramienta Cable (tecla 3), apretá sobre el primer borne y arrastrá hasta el segundo. " +
-                       "En la ventana elegí la sección y el color que indica la guía.",
+                Hint = hint ?? "Con la herramienta Cable (tecla 3), apretá sobre el primer borne, arrastrá hasta el segundo " +
+                       "y soltá. La sección y el color salen solos.",
                 Tool = ToolKind.Wire,
                 IsDone = c => wires.All(w => WireOk(c, w.a, w.b, w.section, w.role)),
                 AutoSolve = c =>
@@ -294,6 +310,8 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = PhaseTighten,
+                Progress = c => (c.WiredTerminals(aliases).Count(TaskContext.TorqueOk), c.WiredTerminals(aliases).Count()),
                 Explain = explain,
                 Hint = "Destornillador (tecla 2): mantené apretado el clic sobre un tornillo. La barra tiene que quedar en verde " +
                        $"(entre {ScrewdriverController.GoodMinNm:0.0} y {ScrewdriverController.MaxTorqueNm:0.0} N·m). Shift + clic afloja.",
@@ -320,6 +338,7 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = PhaseConfigure,
                 Explain = explain,
                 Hint = hint ?? "Con la Mano, hacé un clic corto (sin arrastrar) sobre la pieza para abrir su configuración.",
                 Tool = ToolKind.Hand,
@@ -336,8 +355,9 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = PhaseTest,
                 Explain = explain,
-                Hint = "Botón «Energizar» de la barra inferior. Con el tablero energizado no se pueden mover piezas ni cables: es como en la realidad.",
+                Hint = "Botón «Energizar» (el rayo, en la columna de la derecha). Con el tablero energizado no se pueden mover piezas ni cables: es como en la realidad.",
                 IsDone = c => c.Energized,
                 AutoSolve = c => c.Board.SetEnergized(true),
                 Latch = true,
@@ -345,7 +365,7 @@ namespace Tablero.Interaction.Tasks
 
         public static TaskStep Do(string title, string explain, Func<TaskContext, bool> done, string hint = null,
             Func<TaskContext, StepTarget> target = null, bool latch = true, ToolKind? tool = null, Action<TaskContext> solve = null) =>
-            new TaskStep { Title = title, Explain = explain, Hint = hint, IsDone = done, Target = target, Latch = latch, Tool = tool, AutoSolve = solve };
+            new TaskStep { Title = title, Phase = PhaseTest, Explain = explain, Hint = hint, IsDone = done, Target = target, Latch = latch, Tool = tool, AutoSolve = solve };
 
         // ---------- Multímetro ----------
 
@@ -361,6 +381,7 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = PhaseTest,
                 Explain = explain,
                 Hint = hint ?? $"Elegí el multímetro (tecla 4), modo «V~ Tensión». Clic en {a} (punta roja) y en {b} (punta negra).",
                 Tool = ToolKind.Multimeter,
@@ -394,6 +415,7 @@ namespace Tablero.Interaction.Tasks
             new TaskStep
             {
                 Title = title,
+                Phase = PhaseTest,
                 Explain = explain,
                 Hint = hint ?? $"Multímetro (tecla 4), modo «A Pinza», y clic sobre el cable {a} → {b}.",
                 Tool = ToolKind.Multimeter,

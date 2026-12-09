@@ -19,7 +19,8 @@ namespace Tablero.Interaction
 
         public bool IsOpen => _overlay != null && _overlay.style.display == DisplayStyle.Flex;
 
-        public void Init(UIDocument ui, PlacementController placement, Action restart, Action mainMenu, Action tutorial)
+        public void Init(UIDocument ui, PlacementController placement, Action restart, Action mainMenu, Action tutorial,
+            Action problem = null)
         {
             _ui = ui;
             _placement = placement;
@@ -29,6 +30,7 @@ namespace Tablero.Interaction
             var card = new VisualElement { name = "pause-card" };
             card.Add(new Label("Opciones") { name = "tutorial-title" });
             card.Add(Item("Continuar", () => Show(false)));
+            if (problem != null) card.Add(Item("Ver el problema", () => { Show(false); problem(); }));
             card.Add(Item("Ver tutorial", () => { Show(false); tutorial(); }));
             _screen = Item("", () => { Screen.fullScreen = !Screen.fullScreen; Labels(!Screen.fullScreen); });
             card.Add(_screen);

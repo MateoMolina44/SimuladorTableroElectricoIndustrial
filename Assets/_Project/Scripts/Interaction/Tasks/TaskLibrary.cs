@@ -406,7 +406,7 @@ namespace Tablero.Interaction.Tasks
                     "Imaginá que se traba el ventilador. En el panel de Parámetros subí «Potencia de la carga» a 3,5 kW y " +
                     "esperá: el guardamotor tiene que cortar solo en unos segundos.",
                     c => c.Piece("QM1") != null && !c.Piece("QM1").IsOn,
-                    "El panel de Parámetros se abre con el botón «Parámetros» de la barra inferior. Para que pase más rápido, " +
+                    "El panel de Parámetros se abre con el botón «Parámetros» de la columna de la derecha. Para que pase más rápido, " +
                     "podés subir la carga todavía más."),
                 Do("Volvé la carga a 2,2 kW y rearmá el guardamotor",
                     "Antes de rearmar siempre hay que resolver la causa. Bajá la potencia a 2,2 kW, subí la palanca de QM1 y " +
@@ -499,28 +499,28 @@ namespace Tablero.Interaction.Tasks
             Setup = c => { Load(c, 4); PrebuiltDol(c, loose: true); },
             Steps =
             {
-                Energize("Energizá el tablero", "Primero vemos el problema en funcionamiento."),
-                Do("Arrancá el motor", "Marcha (S1). Dejalo funcionando.", c => c.MotorRunning, null, c => PieceTarget(c, "S1")),
+                Energize("Energizá el tablero", "Primero vemos el problema en funcionamiento.").In("Reproducí la falla"),
+                Do("Arrancá el motor", "Marcha (S1). Dejalo funcionando.", c => c.MotorRunning, null, c => PieceTarget(c, "S1")).In("Reproducí la falla"),
                 Do("Observá la temperatura de los bornes",
                     "En las lecturas, «T borne máx» empieza a subir mucho más que la del cable. Los cables que salen de un " +
                     "borne caliente cambian de color. Esperá a que pase los 65 °C.",
                     c => c.Board.Result.HottestTerminalTempC > 65,
-                    "Podés seguir usando el tablero mientras tanto; tarda un poco, como en la realidad."),
+                    "Podés seguir usando el tablero mientras tanto; tarda un poco, como en la realidad.").In("Reproducí la falla"),
                 Do("Desenergizá antes de tocar los bornes",
                     "Nunca se ajusta un borne con tensión. Cortá con el botón «Desenergizar».",
-                    c => !c.Energized),
+                    c => !c.Energized).In("Trabajá sin tensión"),
                 Measure("KM1.1", "KM1.3", 0f, 1f, "Comprobá que no haya tensión",
                     "Antes de tocar un borne se mide: entre L1 y L2 del contactor tiene que dar 0 V. Recién ahí es seguro " +
                     "trabajar. (Es la regla de oro: cortar, verificar ausencia de tensión y recién después tocar.)",
-                    also: c => !c.Energized),
+                    also: c => !c.Energized).In("Trabajá sin tensión"),
                 Tighten("Encontrá y ajustá el borne flojo",
                     "Con el destornillador pasá por los bornes del contactor: el que está flojo aparece en naranja. " +
-                    "Ajustalo hasta que quede verde.", "KM1"),
-                Energize("Volvé a energizar", "Probamos la reparación."),
+                    "Ajustalo hasta que quede verde.", "KM1").In("Repará la falla"),
+                Energize("Volvé a energizar", "Probamos la reparación.").In("Comprobá la reparación"),
                 Do("Arrancá y comprobá que no calienta",
                     "Con el borne bien ajustado, la temperatura de los bornes queda cerca de la del cable.",
                     c => c.HeldFor("cool", c.MotorRunning && c.Board.Result.HottestTerminalTempC < 60, 5f),
-                    null, c => PieceTarget(c, "S1")),
+                    null, c => PieceTarget(c, "S1")).In("Comprobá la reparación"),
             },
         };
 
@@ -545,11 +545,11 @@ namespace Tablero.Interaction.Tasks
             Setup = c => { Load(c, 4); PrebuiltDol(c, longStrip: true); },
             Steps =
             {
-                Energize("Energizá el tablero", "Vamos a ver el problema. Mirá el termomagnético Q1."),
+                Energize("Energizá el tablero", "Vamos a ver el problema. Mirá el termomagnético Q1.").In("Reproducí la falla"),
                 Do("Observá el disparo de Q1",
                     "Q1 cortó instantáneamente: disparo MAGNÉTICO. Eso significa cortocircuito: dos fases se tocan.",
-                    c => c.Piece("Q1") != null && !c.Piece("Q1").IsOn),
-                Do("Desenergizá", "Antes de revisar cables, siempre sin tensión.", c => !c.Energized),
+                    c => c.Piece("Q1") != null && !c.Piece("Q1").IsOn).In("Reproducí la falla"),
+                Do("Desenergizá", "Antes de revisar cables, siempre sin tensión.", c => !c.Energized).In("Repará la falla"),
                 Do("Encontrá el cable con pelado largo y rehacelo",
                     "Revisá las salidas de Q1: un cable tiene demasiado cobre a la vista y toca la fase vecina. " +
                     "Con la herramienta Cable, apuntá al cable y apretá Supr para quitarlo; después hacelo de nuevo " +
@@ -558,13 +558,13 @@ namespace Tablero.Interaction.Tasks
                          && WireOk(c, "Q1.6", "KM1.5", 2.5f, R.L3),
                     "El cable problemático es el de L2 (negro) que sale de Q1.4 hacia el contactor.",
                     c => { var t = new StepTarget(); var x = c.T("Q1.4"); if (x != null) { t.Terminals.Add(x); t.Focus = x.transform.position; } return t; },
-                    latch: false, tool: ToolKind.Wire),
-                Tighten("Ajustá el borne del cable nuevo", "El cable nuevo queda sin ajustar.", "Q1", "KM1"),
+                    latch: false, tool: ToolKind.Wire).In("Repará la falla"),
+                Tighten("Ajustá el borne del cable nuevo", "El cable nuevo queda sin ajustar.", "Q1", "KM1").In("Repará la falla"),
                 Do("Rearmá Q1 y energizá",
                     "Subí la palanca de Q1 y energizá: esta vez no tiene que disparar.",
                     c => c.HeldFor("ok", c.Energized && c.Piece("Q1") != null && c.Piece("Q1").IsOn, 2f),
                     "Con el tablero desenergizado no se puede operar la palanca: energizá y después hacé clic en Q1.",
-                    c => PieceTarget(c, "Q1")),
+                    c => PieceTarget(c, "Q1")).In("Comprobá la reparación"),
             },
         };
 

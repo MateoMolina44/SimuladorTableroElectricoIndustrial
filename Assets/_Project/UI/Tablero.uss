@@ -264,7 +264,6 @@
     color: rgb(255, 210, 150);
 }
 
-
 /* ---------- Catálogo: filtro y piezas necesarias ---------- */
 #catalog-filter {
     margin: 0 0 6px 0;
@@ -289,19 +288,7 @@
     width: 620px;
 }
 
-/* ---------- Guía ---------- */
-#guide {
-    right: 12px;
-    top: 12px;
-    width: 420px;
-    max-height: 62%;
-    padding: 12px;
-}
-#guide-header {
-    flex-direction: row;
-    align-items: center;
-}
-#guide-chip, #card-chip {
+#card-chip {
     font-size: 11px;
     padding: 2px 6px;
     border-radius: 4px;
@@ -310,94 +297,6 @@
     -unity-font-style: bold;
     margin-right: 8px;
     align-self: flex-start;
-}
-#guide-title {
-    font-size: 14px;
-    -unity-font-style: bold;
-    color: rgb(235, 235, 235);
-    flex-shrink: 1;
-    white-space: normal;
-}
-#guide-bar {
-    height: 5px;
-    margin-top: 8px;
-    background-color: rgb(50, 52, 58);
-    border-radius: 3px;
-}
-#guide-bar-fill {
-    height: 100%;
-    background-color: rgb(80, 200, 110);
-    border-radius: 3px;
-}
-#guide-progress {
-    font-size: 11px;
-    color: rgb(160, 165, 175);
-    margin-top: 3px;
-}
-#guide-step {
-    font-size: 17px;
-    -unity-font-style: bold;
-    color: rgb(255, 210, 150);
-    white-space: normal;
-    margin-top: 6px;
-}
-#guide-explain {
-    font-size: 13px;
-    white-space: normal;
-    color: rgb(220, 224, 230);
-    margin-top: 4px;
-}
-#guide-error {
-    font-size: 13px;
-    white-space: normal;
-    color: rgb(255, 120, 100);
-    background-color: rgba(120, 20, 10, 0.35);
-    border-radius: 4px;
-    padding: 6px;
-    margin-top: 6px;
-}
-#guide-hint {
-    font-size: 12px;
-    white-space: normal;
-    color: rgb(170, 220, 255);
-    background-color: rgba(20, 60, 100, 0.35);
-    border-radius: 4px;
-    padding: 6px;
-    margin-top: 6px;
-}
-#guide-buttons {
-    flex-direction: row;
-    margin-top: 8px;
-}
-.guide-button {
-    flex-grow: 1;
-    margin: 0 2px;
-    font-size: 12px;
-    color: rgb(235, 240, 245);
-    background-color: rgb(60, 70, 82);
-    border-color: rgb(120, 135, 150);
-}
-.guide-button:hover {
-    background-color: rgb(85, 100, 118);
-}
-.guide-button:disabled {
-    color: rgba(235, 240, 245, 0.4);
-}
-#guide-list {
-    margin-top: 8px;
-    max-height: 220px;
-}
-.guide-list-item {
-    font-size: 12px;
-    color: rgb(150, 155, 165);
-    white-space: normal;
-}
-.guide-list-item--done {
-    color: rgb(110, 190, 120);
-}
-.guide-list-item--current {
-    color: rgb(255, 210, 150);
-    -unity-font-style: bold;
 }
 
 /* ---------- Tarjetas (problema / resumen) ---------- */
@@ -634,16 +533,6 @@
 }
 
 /* ---------- Rework del HUD ---------- */
-#guide {
-    left: 0; top: 0; bottom: 0; right: auto;
-    width: 340px;
-    max-height: 100%;
-    border-radius: 0;
-    background-color: rgb(24, 26, 30);
-}
-#guide-step { font-size: 20px; margin-top: 12px; }
-#guide-list { margin-top: 14px; max-height: 100%; flex-shrink: 1; }
-.guide-list-item { font-size: 13px; margin-bottom: 6px; }
 
 #catalog {
     left: 0; right: 150px; bottom: 0; top: auto;
@@ -716,13 +605,6 @@
 .tb-panel, #tool-tip, .tb-hint, #config, #meter {
     background-color: rgb(10, 10, 10); border-color: rgba(255, 255, 255, 0.35); color: rgb(255, 255, 255);
 }
-#guide {
-    left: 24px; top: 27%; bottom: auto; right: auto; width: 300px; max-height: 46%;
-    border-radius: 8px; border-width: 1px; padding: 10px; background-color: rgb(10, 10, 10);
-}
-#guide-step { font-size: 16px; margin-top: 6px; }
-#guide-list { margin-top: 8px; }
-.guide-list-item { font-size: 11px; margin-bottom: 2px; }
 #catalog {
     left: 2.5%; right: 2.5%; bottom: 12px; height: 23%; border-radius: 8px; border-width: 1px;
     background-color: rgb(10, 10, 10); transition-property: translate; transition-duration: 0.18s;
@@ -739,31 +621,24 @@
 }
 .hud-icon { width: 100%; height: 100%; }
 .tb-hint { left: 20%; right: 20%; }
-#status { left: 24px; top: 48px; }
+#status { left: auto; right: 96px; top: 24px; }
 #meter { left: 24px; }
 .tb-with-catalog #meter, .tb-with-catalog #params, .tb-with-catalog #config { bottom: 27%; }
 
-#catalog-title, #params-title, #config-title, #wire-popup-title, #meter-title, #menu-title, #menu-group,
-#card-title, #concept-term, #guide-step, .guide-list-item, #guide-explain, #guide-hint, #meter-explain,
-#wire-popup-advice, #config-status, #item-name, #card-subtitle, #card-text, #concept-text, #option-title { color: rgb(255, 255, 255); }
-#item-meta, #guide-progress, #option-desc, #menu-subtitle, #config-help { color: rgb(160, 160, 160); }
+#catalog-title, #params-title, #config-title, #wire-popup-title, #meter-title, #menu-title, #menu-group, #card-title, #concept-term, #meter-explain, #wire-popup-advice, #config-status, #item-name, #card-subtitle, #card-text, #concept-text, #option-title { color: rgb(255, 255, 255); }
+#item-meta, #option-desc, #menu-subtitle, #config-help { color: rgb(160, 160, 160); }
 
-.tb-chip, .tb-icon, .guide-button, .config-step, .config-action, .meter-mode, .card-button, .tb-tool, .menu-option, .card-concept, .tb-card {
+.tb-chip, .tb-icon, .config-step, .config-action, .meter-mode, .card-button, .tb-tool, .menu-option, .card-concept, .tb-card {
     background-color: rgb(30, 30, 30); border-color: rgba(255, 255, 255, 0.25); color: rgb(255, 255, 255);
 }
-.tb-chip:hover, .tb-icon:hover, .guide-button:hover, .config-step:hover, .config-action:hover, .card-button:hover, .tb-tool:hover, .menu-option:hover, .tb-card:hover {
+.tb-chip:hover, .tb-icon:hover, .config-step:hover, .config-action:hover, .card-button:hover, .tb-tool:hover, .menu-option:hover, .tb-card:hover {
     background-color: rgb(75, 75, 75); border-color: rgb(255, 255, 255);
 }
-.tb-chip--active, .tb-icon--active, .tb-tool--active, .meter-mode--active, .card-button--primary, #energize.tb-energized, #guide-chip, #card-chip, #config-code {
+.tb-chip--active, .tb-icon--active, .tb-tool--active, .meter-mode--active, .card-button--primary, #energize.tb-energized, #card-chip, #config-code {
     background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);
 }
 .tb-card--needed { border-color: rgb(255, 255, 255); }
-#guide-bar-fill { background-color: rgb(255, 255, 255); }
-#guide-error { background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
-#guide-hint { background-color: rgb(30, 30, 30); }
 #config-display, #meter-lcd { background-color: rgb(225, 225, 225); color: rgb(0, 0, 0); }
-#guide { width: 320px; }
-.guide-button { flex-shrink: 1; flex-basis: 0; margin: 0 2px; padding: 3px 0; font-size: 11px; min-width: 0; }
 
 /* ---------- Menú principal y tutorial ---------- */
 #menu-fade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(0, 0, 0); opacity: 0; }
@@ -790,18 +665,13 @@
 #pause-card { width: 340px; padding: 18px; background-color: rgb(10, 10, 10); color: rgb(255, 255, 255); border-width: 1px; border-color: rgba(255, 255, 255, 0.5); border-radius: 10px; }
 
 /* ---------- Paneles translúcidos ---------- */
-.tb-panel, #guide, #catalog, #store-tab, #tool-tip, #config, #meter, #menu-home, #tutorial-card, #pause-card, #menu-card, #guide-card {
+.tb-panel, #catalog, #store-tab, #tool-tip, #config, #meter, #menu-home, #tutorial-card, #pause-card, #menu-card, #guide-card {
     background-color: rgba(10, 10, 10, 0.84);
 }
-.tb-chip, .tb-icon, .tb-card, .guide-button, .menu-option, .menu-button { background-color: rgba(40, 40, 40, 0.7); }
+.tb-chip, .tb-icon, .tb-card, .menu-option, .menu-button { background-color: rgba(40, 40, 40, 0.7); }
 .tb-chip--active, .tb-icon--active, #energize.tb-energized { background-color: rgb(255, 255, 255); }
 .menu-button:hover { background-color: rgb(255, 255, 255); }
 #guide-modal { background-color: rgba(0, 0, 0, 0.35); }
-
-#guide { width: 400px; max-height: 62%; padding: 16px; }
-#guide-title, #guide-step, .guide-list-item { white-space: normal; flex-shrink: 1; }
-#guide-header { flex-shrink: 0; }
-.guide-button { font-size: 12px; padding: 5px 0; }
 
 /* ---------- Presentación de la tarea en tarjetas ---------- */
 #guide-card { position: relative; width: 760px; max-height: 90%; padding: 18px; border-width: 1px; border-color: rgba(255, 255, 255, 0.4); border-radius: 10px; }
@@ -862,3 +732,38 @@
 #brief { height: 600px; }
 .brief-part { width: 160px; }
 .brief-picture { width: 100px; height: 100px; }
+
+/* ---------- Seguimiento de la actividad ---------- */
+#track { position: absolute; left: 24px; top: 24px; width: 390px; }
+.track-block { flex-direction: row; margin-bottom: 4px; border-radius: 6px; overflow: hidden; background-color: rgba(10, 10, 10, 0.84); }
+.track-number { width: 46px; flex-shrink: 0; margin: 0; padding: 0; font-size: 24px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 255, 255); background-color: rgba(255, 255, 255, 0.12); }
+.track-body { flex-grow: 1; flex-shrink: 1; padding: 10px 10px 10px 12px; }
+.track-head { flex-direction: row; align-items: flex-start; }
+#track-title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 3px 0 0 0; font-size: 17px; -unity-font-style: bold; white-space: normal; color: rgb(255, 255, 255); }
+#track-hint { width: 30px; height: 30px; flex-shrink: 0; margin: 0 0 0 8px; padding: 4px; border-radius: 5px; border-width: 1px; border-color: rgba(255, 255, 255, 0.45); background-color: rgba(60, 60, 60, 0.8); color: rgb(255, 255, 255); }
+#track-hint:hover, #track-hint.track-hint--open { background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+#track-minis { margin-top: 8px; }
+.mini { flex-direction: row; align-items: flex-start; margin-top: 5px; }
+.mini-box { width: 16px; height: 16px; flex-shrink: 0; margin-right: 8px; padding: 1px; border-width: 1px; border-radius: 3px; border-color: rgba(255, 255, 255, 0.55); }
+.mini-text { flex-shrink: 1; margin: 0; padding: 0; font-size: 13px; white-space: normal; color: rgb(190, 190, 190); }
+.mini--current .mini-box { border-color: rgb(255, 255, 255); border-width: 2px; }
+.mini--current .mini-text { color: rgb(255, 255, 255); -unity-font-style: bold; }
+.mini--done .mini-box { background-color: rgb(255, 255, 255); border-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+.mini--done .mini-text { color: rgb(130, 130, 130); }
+#track-error { margin: 8px 0 0 0; padding: 7px; font-size: 12px; white-space: normal; border-radius: 4px; background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+#track-help { margin-top: 8px; padding: 8px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.1); }
+#track-explain { margin: 0; font-size: 12px; white-space: normal; color: rgb(255, 255, 255); }
+#track-tip { margin: 6px 0 0 0; font-size: 12px; white-space: normal; color: rgb(185, 185, 185); }
+.track-block--next .track-body { padding-top: 8px; padding-bottom: 8px; }
+.track-block--next .track-number { font-size: 18px; }
+#track-next { margin: 0; font-size: 13px; white-space: normal; color: rgb(170, 170, 170); }
+#track { width: 450px; }
+.track-number { width: 52px; font-size: 28px; }
+#track-title { font-size: 20px; }
+.mini-box { width: 18px; height: 18px; }
+.mini-text { font-size: 15px; }
+#track-explain, #track-tip, #track-error { font-size: 14px; }
+.track-block--next .track-number { font-size: 21px; }
+#track-next { font-size: 15px; }
+#brief-card { flex-basis: 0; flex-shrink: 1; min-width: 0; }
+#brief-tabs { flex-shrink: 0; }

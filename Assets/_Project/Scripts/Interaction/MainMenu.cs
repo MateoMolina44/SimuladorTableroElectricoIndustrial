@@ -205,7 +205,8 @@ namespace Tablero.Interaction
             if (_camera != null) _camera.Overview(true);
 
             gameObject.AddComponent<PauseMenu>().Init(_catalog.GetComponent<UIDocument>(), _placement,
-                () => Choose(id), () => Choose(null), ShowTutorial);
+                () => Choose(id), () => Choose(null), ShowTutorial,
+                task != null ? () => _guide.ShowProblem(false) : (System.Action)null);
 
             if (_tutorialSeen) yield break;
             // Al empezar a jugar (después de la tarjeta del problema) se explica la interfaz.
