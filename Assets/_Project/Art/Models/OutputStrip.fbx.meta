@@ -3,7 +3,32 @@ guid: a0fe1670032ebe943a8db299e10f3b6f
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_spd_384dda
+    second: {fileID: 2100000, guid: 81d51b04845edd24688e7e9194bdf75c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_spd_3b338b
+    second: {fileID: 2100000, guid: fd3e18653961fe64f94f91ccdd898896, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_spd_3fd1fc
+    second: {fileID: 2100000, guid: e377071c8676e0946a2d3b528ecc9018, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_spd_61e728
+    second: {fileID: 2100000, guid: aa2fc5d27d553a149a11d0df5c25edc8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_spd_fa04d7
+    second: {fileID: 2100000, guid: d5ecedff3b2a37341a4f9b855fc71157, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -41,8 +66,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -79,7 +104,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

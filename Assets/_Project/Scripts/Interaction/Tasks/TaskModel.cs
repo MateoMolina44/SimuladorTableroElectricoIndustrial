@@ -406,8 +406,13 @@ namespace Tablero.Interaction.Tasks
                     if (tb != null) t.Terminals.Add(tb);
                     if (ta != null && tb != null)
                     {
-                        t.Focus = (ta.transform.position + tb.transform.position) * 0.5f;
-                        t.FocusSpan = Mathf.Clamp(Vector3.Distance(ta.transform.position, tb.transform.position) * 2.5f, 0.3f, 2.2f);
+                        // De cerca el borne donde va la próxima punta: primero uno y, apoyada la roja, el otro
+                        // (aunque esté lejos, como el neutro de la bornera de red).
+                        var m = Meter;
+                        Terminal next = ta;
+                        if (m != null && m.Red != null && m.Black == null) next = m.Red == ta ? tb : m.Red == tb ? ta : tb;
+                        t.Focus = next.transform.position;
+                        t.FocusSpan = 0.3f;
                     }
                     return t;
                 },

@@ -18,7 +18,8 @@ namespace Tablero.Interaction
         private Transform _root, _body, _red, _black, _clamp, _jawL, _jawR, _redJack, _blackJack;
         private LineRenderer _redLead, _blackLead;
         private TextMesh _value, _unit, _mode;
-        private float _shown, _target, _closed;
+        private float _shown, _target, _closed, _knobAngle;
+        private Transform _knob;
         private Vector3 _redPos, _blackPos, _clampPos;
         private bool _wasShown;
 
@@ -42,7 +43,12 @@ namespace Tablero.Interaction
         {
             _body = Model3D.Group("Body", _root);
             var prefab = Resources.Load<GameObject>("Models3D/Meter");
-            if (prefab != null) Instantiate(prefab, _body, false).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            if (prefab != null)
+            {
+                var model = Instantiate(prefab, _body, false);
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                _knob = SplitKnob(model.GetComponentInChildren<MeshFilter>());
+            }
             // Los números van sobre la pantalla del propio modelo (a la textura se le borró el valor impreso).
             var ink = new Color(0.05f, 0.09f, 0.05f);
             _value = Model3D.Text(_body, new Vector3(0.19f, 0.18f, 0.65f), 0.2f, ink, TextAnchor.MiddleRight);
@@ -53,6 +59,48 @@ namespace Tablero.Interaction
             // Fichas enchufadas: los cables salen de ellas y no del aire.
             Plug(ref _redJack, Model3D.Red);
             Plug(ref _blackJack, Model3D.Dark);
+        }
+
+        // Perilla del modelo (en coordenadas de su malla): centro y radio, alto de la placa.
+        private static readonly Vector2 KnobCenter = new Vector2(-0.009f, 0.087f);
+        private const float KnobRadius = 0.3f, PanelHeight = 0.175f;
+
+        /// <summary>Separa la perilla del resto de la malla para poder girarla según el modo.</summary>
+        private static Transform SplitKnob(MeshFilter filter)
+        {
+            if (filter == null) return null;
+            var src = filter.sharedMesh;
+            var v = src.vertices;
+            bool In(int i) => new Vector2(v[i].x - KnobCenter.x, v[i].z - KnobCenter.y).magnitude < KnobRadius;
+            var rest = new System.Collections.Generic.List<int>[src.subMeshCount];
+            var knob = new System.Collections.Generic.List<int>();
+            for (int sm = 0; sm < src.subMeshCount; sm++)
+            {
+                rest[sm] = new System.Collections.Generic.List<int>();
+                var tris = src.GetTriangles(sm);
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    bool k = In(a) && In(b) && In(c) && Mathf.Max(v[a].y, v[b].y, v[c].y) > PanelHeight;
+                    (k ? knob : rest[sm]).Add(a); (k ? knob : rest[sm]).Add(b); (k ? knob : rest[sm]).Add(c);
+                }
+            }
+            var body = Object.Instantiate(src);
+            for (int sm = 0; sm < src.subMeshCount; sm++) body.SetTriangles(rest[sm], sm);
+            filter.sharedMesh = body;
+
+            var pivot = new Vector3(KnobCenter.x, 0f, KnobCenter.y);
+            var kv = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++) kv[i] = v[i] - pivot;
+            var mesh = new Mesh { vertices = kv, normals = src.normals, uv = src.uv, tangents = src.tangents };
+            mesh.SetTriangles(knob, 0);
+            mesh.RecalculateBounds();
+            var go = new GameObject("Knob");
+            go.transform.SetParent(filter.transform, false);
+            go.transform.localPosition = pivot;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = filter.GetComponent<MeshRenderer>().sharedMaterial;
+            return go.transform;
         }
 
         /// <summary>Ficha banana en el borne del equipo; deja en <paramref name="jack"/> la salida del cable.</summary>
@@ -221,6 +269,9 @@ namespace Tablero.Interaction
             _value.text = text;
             _unit.text = unit;
             _mode.text = clamp ? "PINZA" : "V CA";
+            // La perilla gira hacia la escala de corriente (A) o de tensión alterna (V~).
+            _knobAngle = Mathf.MoveTowards(_knobAngle, clamp ? -95f : 0f, Time.deltaTime * 400f);
+            if (_knob != null) _knob.localRotation = Quaternion.Euler(0f, _knobAngle, 0f);
         }
 
         private void OnDestroy()

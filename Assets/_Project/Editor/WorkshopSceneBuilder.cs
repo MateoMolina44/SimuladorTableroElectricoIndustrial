@@ -132,7 +132,9 @@ namespace Tablero.EditorTools
             float ductW = CabW - 0.12f;
             foreach (var y in new[] { 0.36f, 0.06f, -0.24f })
             {
-                Duct("CableDuct_H", root, new Vector3(0f, y, front - 0.02f), false, new Vector3(ductW, 0.04f, 0.04f), ductMat);
+                // La del medio termina contra las verticales (unión en T); las de arriba y abajo van de lado a lado.
+                float length = Mathf.Approximately(y, 0.06f) ? ductW - 0.08f : ductW;
+                Duct("CableDuct_H", root, new Vector3(0f, y, front - 0.02f), false, new Vector3(length, 0.04f, 0.04f), ductMat, length / ductW);
             }
             foreach (var x in new[] { -ductW * 0.5f + 0.02f, ductW * 0.5f - 0.02f })
             {
@@ -166,7 +168,8 @@ namespace Tablero.EditorTools
         }
 
         /// <summary>Canaleta ranurada modelada en Blender (con tapa aparte); si falta el modelo, una caja.</summary>
-        private static void Duct(string model, Transform parent, Vector3 localPos, bool vertical, Vector3 fallbackSize, Material fallback)
+        private static void Duct(string model, Transform parent, Vector3 localPos, bool vertical, Vector3 fallbackSize, Material fallback,
+            float stretch = 1f)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Models/{model}.fbx");
             if (prefab == null)
@@ -181,6 +184,8 @@ namespace Tablero.EditorTools
             var rot = Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation;
             if (vertical) rot = Quaternion.Euler(0f, 0f, 90f) * rot;
             go.transform.localRotation = rot;
+            // El modelo tiene el largo sobre su X local.
+            if (!Mathf.Approximately(stretch, 1f)) go.transform.localScale = Vector3.Scale(go.transform.localScale, new Vector3(stretch, 1f, 1f));
         }
 
         private static DinRail Rail(string name, Transform parent, Vector3 localPos, float length, Material mat)

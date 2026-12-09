@@ -10,7 +10,8 @@ ART = os.path.join(PROJ, 'Assets', '_Project', 'Art', 'Models')
 CNC = os.path.join(ART, 'Cnc')
 TERMS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cnc_terms.json')))
 SRC = {'mcb': 'ycb9-63_miniature_circuit_breaker.glb', 'rcd': 'ycb9rl-63b_rccb.glb', 'km': 'cjx2s_ac_contactor.glb',
-       'th': 'jr28s_thermal_relay.glb', 'vfd': 'vfd/in/Sketchfab_2026_12_09_09_59_13.glb'}
+       'th': 'jr28s_thermal_relay.glb', 'vfd': 'vfd/in/Sketchfab_2026_12_09_09_59_13.glb',
+       'spd': 'ycs7n_series_surge_protection_device.glb'}
 # nombre de la pieza: (fuente, giro en Z, ancho, alto, fondo [mm], copias, triángulos por copia)
 PARTS = {
     'MCB_1P': ('mcb', -90, 18, 85, 70, 1, 9000),
@@ -19,6 +20,12 @@ PARTS = {
     'Contactor': ('km', 0, 45, 74, 80, 1, 18000),
     'ThermalRelay': ('th', 0, 45, 70, 75, 1, 30000),
     'VFD': ('vfd', 0, 72, 140, 120, 1, 90000),
+    # Borne de paso: no hay uno descargable, se usa el protector de sobretensión YCS7N achicado.
+    'TerminalBlock': ('spd', 90, 6.2, 45, 45, 1, 5000),
+    'TerminalBlock_PE': ('spd', 90, 6.2, 45, 45, 1, 5000),
+    # Borneras fijas de red y de salida: un módulo por borne.
+    'SupplyStrip': ('spd', 90, 40, 50, 45, 5, 3000),
+    'OutputStrip': ('spd', 90, 32, 50, 45, 4, 3000),
 }
 materials_info = {}
 
@@ -140,10 +147,10 @@ def material_keys(objs, part):
 
 
 def front_y(meshes, x, z):
-    """Superficie más adelantada alrededor de (x, z)."""
+    """Superficie del frente justo en (x, z)."""
     hits = []
     deps = bpy.context.evaluated_depsgraph_get()
-    for dx, dz in ((0, 0), (2.6, 0), (-2.6, 0), (0, 2.6), (0, -2.6)):
+    for dx, dz in ((0, 0),):   # solo bajo el tornillo: los bordes salientes de alrededor lo dejaban flotando
         ok, loc, *_ = bpy.context.scene.ray_cast(deps, Vector(((x + dx) * MM, -1, (z + dz) * MM)), Vector((0, 1, 0)))
         if ok:
             hits.append(loc.y / MM)
@@ -170,7 +177,7 @@ def build(part):
         for o in meshes:
             o.data.transform(shift @ fit)
         meshes, lv = split_lever(key, meshes)
-        if key in ('mcb', 'rcd'):
+        if key in ('mcb', 'rcd', 'spd'):
             mirror_labels(meshes + lv)
         material_keys(meshes + lv, part)
         body += meshes
@@ -195,14 +202,16 @@ def build(part):
 
     t = TERMS.get(part, {})
     for label, (x, z) in t.get('T', {}).items():
-        model.screw('T', label, x, front_y(body, x, z) - 0.2, z, r=2.8, recess=False)
+        model.screw('T', label, x, front_y(body, x, z) - 0.2, z, r=min(2.8, W * 0.38), recess=False)
         bpy.context.view_layer.update()
     for label, (x, z) in t.get('B', {}).items():
-        model.screw('B', label, x, front_y(body, x, z) - 0.2, z, r=2.8, recess=False)
+        model.screw('B', label, x, front_y(body, x, z) - 0.2, z, r=min(2.8, W * 0.38), recess=False)
         bpy.context.view_layer.update()
     if 'accent' in t:
         x, z, w = t['accent']
-        model.box('Accent', w, 0.6, 2.2, x, front_y(body, x, z) - 0.2, z, M['accent'], bevel=0)
+        model.box('Accent', w, 0.6, t.get('accent_h', 2.2), x, front_y(body, x, z) - 0.2, z, M['accent'], bevel=0)
+    for x, z, key in t.get('stripes', []):
+        model.box(f"Stripe {key} {x}", PARTS[part][2] / PARTS[part][5] - 0.6, 0.6, 5, x, front_y(body, x, z) - 0.15, z, M[key], bevel=0)
     if 'display' in t:
         x, z = t['display']
         model.empty('Display', x, front_y(body, x, z) - 0.6, z)
@@ -225,7 +234,8 @@ def render(part):
     bpy.data.objects.remove(co)
 
 
-for part in PARTS:
+ONLY = os.environ.get('CNC_ONLY')
+for part in [p for p in PARTS if not ONLY or p in ONLY.split(',')]:
     model = build(part)
     if EXPORT:
         bpy.ops.object.select_all(action='DESELECT')

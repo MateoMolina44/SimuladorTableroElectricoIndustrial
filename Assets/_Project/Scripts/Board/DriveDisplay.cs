@@ -19,9 +19,14 @@ namespace Tablero.Board
             go.transform.SetParent(transform, false);
             // Frente del aparato = -Z local. El texto mira hacia afuera, centrado en el display.
             Vector3 local = display != null ? transform.InverseTransformPoint(display.position) : Vector3.zero;
-            go.transform.localPosition = local + new Vector3(0f, 0f, -0.0015f);
+            go.transform.localPosition = local + new Vector3(0f, 0f, -0.003f);
             go.transform.localRotation = Quaternion.identity;
             _text = go.AddComponent<TextMesh>();
+            // Fuente y material explícitos: sin ellos el texto no se dibuja en el ejecutable.
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _text.font = font;
+            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            _text.fontStyle = FontStyle.Bold;
             _text.anchor = TextAnchor.MiddleCenter;
             _text.alignment = TextAlignment.Center;
             _text.characterSize = 0.0011f;

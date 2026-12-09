@@ -55,7 +55,9 @@ namespace Tablero.Board
             {
                 // Selector rotativo: 0 = manija a -45°, 1 = +45°, girando sobre el eje del frente.
                 if (!_leverBaseSet) { _leverBase = lever.localRotation; _leverBaseSet = true; }
-                lever.localRotation = Quaternion.AngleAxis(on ? -45f : 45f, Vector3.forward) * _leverBase;
+                // Gira sobre el eje del frente de la pieza (no sobre el de la malla, que viene girada desde Blender).
+                Vector3 axis = lever.parent.InverseTransformDirection(transform.forward);
+                lever.localRotation = Quaternion.AngleAxis(on ? -45f : 45f, axis) * _leverBase;
             }
             else if (lever != null)
             {

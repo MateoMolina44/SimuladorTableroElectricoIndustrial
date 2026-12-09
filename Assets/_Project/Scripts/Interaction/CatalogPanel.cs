@@ -315,7 +315,7 @@ namespace Tablero.Interaction
         {
             if (_board == null) return;
             bool on = _board.Energized;
-            Show(_status, board && on);
+            Show(_status, false);   // sin cartel de estado del motor: se ve en la mesa
             UpdateStore(board && !on && _tools.Current == ToolKind.Hand);
             if (!on) return;
 

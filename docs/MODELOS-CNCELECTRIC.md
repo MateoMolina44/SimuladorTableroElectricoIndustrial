@@ -1,7 +1,7 @@
 # Modelos de cncelectric
 
 **En uso** (2026-12-09): termomagnética YCB9-63 (1P y 3P), diferencial YCB9RL-63B, contactor CJX2s,
-relé térmico JR28s y variador YCB700. Los créditos están en [CREDITS.md](../CREDITS.md).
+relé térmico JR28s, variador YCB700 y, como borna (aunque es un protector de sobretensión), YCS7N. Los créditos están en [CREDITS.md](../CREDITS.md).
 
 Revisado el 2026-12-09 en <https://sketchfab.com/cncelectric>: 95 modelos, 48 descargables (CC BY 4.0, salvo 6 CC BY-NC).
 Todos los de las tablas son CC BY 4.0: hay que sumarlos a `CREDITS.md`. Traen la marca CNC visible.

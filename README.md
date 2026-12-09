@@ -10,6 +10,10 @@ en el riel, cablear por las canaletas, ajustar bornes, configurar los aparatos y
 Al energizar se ven las consecuencias físicas: corriente, caída de tensión, calentamiento,
 disparo de protecciones y el motor girando.
 
+## Video
+
+[Ver el video del simulador en YouTube](https://youtu.be/29zQxMnD3Mw)
+
 ## Capturas
 
 | | |
@@ -28,6 +32,7 @@ disparo de protecciones y el motor girando.
 - Herramientas (columna derecha): 1 Mano (colocar y operar), 2 Destornillador (mantener clic aprieta, Shift afloja), 3 Cable (arrastrar de borne a borne), 4 Multímetro y parámetros. El destornillador y el multímetro se ven en 3D sobre el tablero.
 - Energizar: clic en la térmica general, la caja que está al costado izquierdo del tablero (otro clic la baja).
 - Seguimiento (arriba a la izquierda): paso actual con sus mini-pasos; la lamparita da una pista y acerca la cámara.
+- Multímetro: la punta roja y la negra se apoyan en dos bornes y la lectura aparece en la pantalla del equipo; la perilla gira al pasar de tensión (V~) a pinza (A).
 - Escape: opciones, releer el problema, tutorial. F1 vuelve al menú.
 
 ## Cómo abrir el proyecto
