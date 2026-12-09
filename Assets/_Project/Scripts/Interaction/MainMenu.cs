@@ -56,14 +56,30 @@ namespace Tablero.Interaction
 
             card.AddToClassList("tb-panel");
             card.style.display = DisplayStyle.None;
-            card.Add(new Label("Elegí un problema") { name = "menu-title" });
-            card.Add(new Label("Cada tarea te guía paso a paso y explica el porqué. " +
-                               "No hace falta saber de electricidad para empezar por las básicas.") { name = "menu-subtitle" });
-            var scroll = new ScrollView { name = "menu-scroll" };
+            card.Add(new Label("Elegí una actividad") { name = "menu-title" });
+            // Sin barra visible: se baja con la rueda para llegar a la última dificultad.
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "menu-scroll" };
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            var groups = new System.Collections.Generic.List<(VisualElement body, Button head)>();
             foreach (var group in TaskLibrary.All.GroupBy(t => t.Difficulty))
             {
-                scroll.Add(new Label(TaskDefinition.DifficultyName(group.Key)) { name = "menu-group" });
-                foreach (var t in group) scroll.Add(Option(t.Title, t.Summary, () => Present(t, card)));
+                var head = new Button { name = "menu-group" };
+                var body = new VisualElement { name = "menu-group-body" };
+                string title = TaskDefinition.DifficultyName(group.Key);
+                groups.Add((body, head));
+                foreach (var t in group) body.Add(ActivityCard(t));
+                head.clicked += () =>
+                {
+                    bool open = body.style.display == DisplayStyle.None;
+                    foreach (var (b2, h2) in groups) { b2.style.display = DisplayStyle.None; h2.text = "▸  " + (string)h2.userData; }
+                    if (open) { body.style.display = DisplayStyle.Flex; head.text = "▾  " + title; }
+                };
+                head.userData = title;
+                head.text = "▸  " + title;
+                body.style.display = DisplayStyle.None;
+                scroll.Add(head);
+                scroll.Add(body);
             }
             card.Add(scroll);
             var back = new Button(() => { card.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; }) { text = "Volver" };
@@ -73,21 +89,48 @@ namespace Tablero.Interaction
             root.Add(_overlay);
         }
 
-        /// <summary>Presentación de la tarea, sin salir del menú: por detrás sigue la cinemática de armado.</summary>
-        private void Present(TaskDefinition task, VisualElement list)
+        /// <summary>Tarjeta de una actividad: foto del tablero armado, título, explicación e ícono con el adelanto del problema.</summary>
+        private VisualElement ActivityCard(TaskDefinition task)
         {
-            list.style.display = DisplayStyle.None;
-            var card = TaskCard.Build(task, _catalog.GetComponent<CatalogPreviews>());
-            var buttons = new VisualElement { name = "card-buttons" };
-            var back = new Button(() => { card.RemoveFromHierarchy(); list.style.display = DisplayStyle.Flex; }) { text = "Volver" };
-            back.AddToClassList("card-button");
-            var start = new Button(() => { _presented = true; Choose(task.Id); }) { text = "Empezar" };
-            start.AddToClassList("card-button");
-            start.AddToClassList("card-button--primary");
-            buttons.Add(back);
-            buttons.Add(start);
-            card.Add(buttons);
-            _overlay.Add(card);
+            var card = new Button(() => { _presented = true; Choose(task.Id); });
+            card.AddToClassList("activity");
+            var photo = new VisualElement { pickingMode = PickingMode.Ignore };
+            photo.AddToClassList("activity-photo");
+            var tex = Resources.Load<Texture2D>("TaskThumbs/" + task.Id);
+            if (tex != null) photo.style.backgroundImage = tex;
+            card.Add(photo);
+            card.Add(new Label(task.Title) { name = "activity-title", pickingMode = PickingMode.Ignore });
+            card.Add(new Label(task.Summary) { name = "activity-summary", pickingMode = PickingMode.Ignore });
+
+            var preview = Preview(task);
+            preview.style.display = DisplayStyle.None;
+            var info = new Button { name = "activity-info" };
+            info.clicked += () => preview.style.display = preview.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
+            info.Add(new IconElement(HudIcon.Info));
+            card.Add(preview);
+            card.Add(info);
+            return card;
+        }
+
+        /// <summary>Adelanto resumido: la situación, qué se va a armar y qué se aprende.</summary>
+        private static VisualElement Preview(TaskDefinition task)
+        {
+            var box = new VisualElement { name = "activity-preview", pickingMode = PickingMode.Ignore };
+            box.Add(new Label("ADELANTO") { name = "preview-heading" });
+            string first = task.Problem.Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries)[0];
+            box.Add(new Label(first) { name = "preview-text" });
+            int parts = task.Parts.Sum(p => p.count);
+            var stats = new VisualElement { name = "preview-stats" };
+            foreach (var stat in new[] { $"{task.Steps.Count} pasos", $"{parts} piezas" })
+                stats.Add(new Label(stat) { name = "preview-chip" });
+            box.Add(stats);
+            if (task.Concepts.Count > 0)
+            {
+                var concepts = new VisualElement { name = "preview-stats" };
+                foreach (var (term, _) in task.Concepts.Take(4)) concepts.Add(new Label(term) { name = "preview-concept" });
+                box.Add(concepts);
+            }
+            return box;
         }
 
         private static Button MenuButton(string text, System.Action onClick)
