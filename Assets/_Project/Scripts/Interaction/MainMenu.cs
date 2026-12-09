@@ -89,10 +89,22 @@ namespace Tablero.Interaction
             root.Add(_overlay);
         }
 
+        /// <summary>Brief de la actividad sobre la cinemática del menú; Empezar recarga la escena y arranca los pasos.</summary>
+        private void ShowBrief(TaskDefinition task)
+        {
+            var list = _overlay.Q("menu-card");
+            list.style.display = DisplayStyle.None;
+            VisualElement brief = null;
+            brief = TaskBrief.Build(task, _catalog.GetComponent<CatalogPreviews>(),
+                () => { brief.RemoveFromHierarchy(); list.style.display = DisplayStyle.Flex; },
+                () => { _presented = true; Choose(task.Id); });
+            _overlay.Add(brief);
+        }
+
         /// <summary>Tarjeta de una actividad: foto del tablero armado, título, explicación e ícono con el adelanto del problema.</summary>
         private VisualElement ActivityCard(TaskDefinition task)
         {
-            var card = new Button(() => { _presented = true; Choose(task.Id); });
+            var card = new Button(() => ShowBrief(task));
             card.AddToClassList("activity");
             var photo = new VisualElement { pickingMode = PickingMode.Ignore };
             photo.AddToClassList("activity-photo");
@@ -124,12 +136,6 @@ namespace Tablero.Interaction
             foreach (var stat in new[] { $"{task.Steps.Count} pasos", $"{parts} piezas" })
                 stats.Add(new Label(stat) { name = "preview-chip" });
             box.Add(stats);
-            if (task.Concepts.Count > 0)
-            {
-                var concepts = new VisualElement { name = "preview-stats" };
-                foreach (var (term, _) in task.Concepts.Take(4)) concepts.Add(new Label(term) { name = "preview-concept" });
-                box.Add(concepts);
-            }
             return box;
         }
 

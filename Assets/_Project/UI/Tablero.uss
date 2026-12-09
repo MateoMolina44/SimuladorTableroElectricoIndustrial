@@ -837,3 +837,28 @@
 #menu-group { -unity-text-align: middle-left; border-width: 0; margin-left: 0; margin-right: 0; }
 .activity { padding: 0; margin-left: 0; margin-right: 0; }
 #activity-preview { background-color: rgba(8, 8, 8, 0.98); }
+
+/* ---------- Brief de la actividad ---------- */
+#brief { position: relative; width: 780px; height: 560px; padding: 22px; border-radius: 10px; border-width: 1px; border-color: rgba(255, 255, 255, 0.4); }
+#brief-title { font-size: 26px; -unity-font-style: bold; color: rgb(255, 255, 255); padding: 8px 14px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.12); }
+#brief-stage { flex-direction: row; flex-grow: 1; margin-top: 14px; }
+#brief-card { flex-grow: 1; padding: 18px; border-radius: 8px; background-color: rgba(255, 255, 255, 0.1); transition-property: opacity; transition-duration: 0.25s; }
+#brief-subtitle { align-self: flex-start; font-size: 15px; -unity-font-style: bold; padding: 6px 16px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.22); color: rgb(255, 255, 255); }
+.brief-body { flex-grow: 1; margin-top: 18px; }
+#brief-text-box { flex-grow: 1; justify-content: flex-end; padding: 18px; border-radius: 6px; background-color: rgba(255, 255, 255, 0.18); }
+#brief-text { font-size: 17px; white-space: normal; color: rgb(255, 255, 255); }
+#brief-tabs { flex-direction: row; margin-left: 10px; }
+.brief-tab { width: 50px; margin: 0 0 0 6px; padding: 0; border-radius: 8px; border-width: 0; background-color: rgba(255, 255, 255, 0.1); align-items: center; justify-content: center; }
+.brief-tab:hover { background-color: rgba(255, 255, 255, 0.3); }
+#brief-tab-label { rotate: 90deg; width: 200px; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 255, 255); }
+#brief-parts { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+.brief-part { width: 148px; margin: 0 8px 8px 0; padding: 8px; align-items: center; border-radius: 6px; background-color: rgba(255, 255, 255, 0.14); }
+.brief-picture { width: 120px; height: 120px; }
+#brief-part-name { font-size: 12px; white-space: normal; -unity-text-align: middle-center; color: rgb(255, 255, 255); }
+#brief-bottom { flex-direction: row; justify-content: flex-end; margin-top: 14px; }
+#brief-back { width: 52px; height: 46px; padding: 9px; margin-right: 10px; border-radius: 6px; border-width: 1px; border-color: rgba(255, 255, 255, 0.4); background-color: rgba(60, 60, 60, 0.8); color: rgb(255, 255, 255); }
+#brief-back:hover, #brief-start:hover { background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+#brief-start { width: 260px; height: 46px; font-size: 17px; -unity-font-style: bold; border-radius: 6px; border-width: 0; background-color: rgb(255, 255, 255); color: rgb(0, 0, 0); }
+#brief { height: 600px; }
+.brief-part { width: 160px; }
+.brief-picture { width: 100px; height: 100px; }
