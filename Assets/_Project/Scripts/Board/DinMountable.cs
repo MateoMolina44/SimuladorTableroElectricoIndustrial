@@ -139,6 +139,19 @@ namespace Tablero.Board
             for (int i = 0; i < _renderers.Length; i++)
             {
                 var r = _renderers[i];
+                var materials = r.sharedMaterials;
+                if (materials.Length > 1)
+                {
+                    // Modelos con varios materiales: cada uno se tiñe desde su propio color y, sin tinte, queda como vino.
+                    for (int m = 0; m < materials.Length; m++)
+                    {
+                        _block.Clear();
+                        if (tint.HasValue && materials[m] != null && materials[m].HasProperty(BaseColorId))
+                            _block.SetColor(BaseColorId, Color.Lerp(materials[m].GetColor(BaseColorId), tint.Value, 0.55f));
+                        r.SetPropertyBlock(_block.isEmpty ? null : _block, m);
+                    }
+                    continue;
+                }
                 r.GetPropertyBlock(_block);
                 _block.SetColor(BaseColorId, tint.HasValue ? Color.Lerp(_baseColors[i], tint.Value, 0.55f) : _baseColors[i]);
                 r.SetPropertyBlock(_block);

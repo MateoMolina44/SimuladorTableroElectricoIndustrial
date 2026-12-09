@@ -7,12 +7,12 @@ using UnityEngine.UIElements;
 namespace Tablero.Interaction
 {
     /// <summary>
-    /// Térmica general: una caja con un interruptor de tres polos al costado derecho del tablero. Un clic sube la
+    /// Térmica general: una caja con un interruptor de tres polos al costado izquierdo del tablero. Un clic sube la
     /// palanca y energiza; otro la baja. El rótulo queda rojo con tensión y verde sin tensión.
     /// </summary>
     public sealed class MainBreaker : MonoBehaviour
     {
-        private static readonly Vector3 Position = new Vector3(0.568f, 0.9f, 0.02f);   // sobre la mesa, a la derecha
+        private static readonly Vector3 Position = new Vector3(-0.568f, 0.9f, 0.02f);  // sobre la mesa, a la izquierda (a la derecha va el multímetro)
         private const float Width = 0.105f, Height = 0.05f, Depth = 0.2f;
         private const float BreakerHeight = 0.12f, LeverThrow = 48f;
 
@@ -53,7 +53,7 @@ namespace Tablero.Interaction
             // Caja, tapa y caño hacia el gabinete.
             Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, Height * 0.5f, 0f), new Vector3(Width, Height, Depth), Model3D.Grey, shadows: true);
             _frame = Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, Height + 0.002f, 0f), new Vector3(Width - 0.01f, 0.004f, Depth - 0.01f), Model3D.Dark);
-            Model3D.Part(_root, PrimitiveType.Cylinder, new Vector3(-Width * 0.5f - 0.018f, Height * 0.6f, -0.03f), new Vector3(0.022f, 0.045f, 0.022f),
+            Model3D.Part(_root, PrimitiveType.Cylinder, new Vector3(Width * 0.5f + 0.018f, Height * 0.6f, -0.03f), new Vector3(0.022f, 0.045f, 0.022f),
                 Model3D.Dark, new Vector3(0f, 0f, 90f));
 
             // Térmica tripolar «YCB7-63N» de cncelectric (CC BY 4.0), con la palanca como pieza aparte.
@@ -84,7 +84,7 @@ namespace Tablero.Interaction
             float k = Mathf.SmoothStep(0f, 1f, _on);
             if (_lever != null) _lever.localRotation = Quaternion.Euler(LeverThrow * k, 0f, 0f) * _leverRest;
             _frame.material.color = Hovered ? Model3D.Yellow : Model3D.Dark;
-            _state.text = energized ? "I  ON" : "O  OFF";
+            _state.text = energized ? "ON" : "OFF";
             _state.color = energized ? new Color(1f, 0.35f, 0.3f) : new Color(0.4f, 0.95f, 0.45f);
         }
 

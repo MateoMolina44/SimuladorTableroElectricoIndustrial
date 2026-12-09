@@ -3,7 +3,47 @@ guid: 8f621d6859b47ec40be31d9a52252600
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_1423b7
+    second: {fileID: 2100000, guid: d70be5fbffe609742acbc2e4b48bd55a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_5254e5
+    second: {fileID: 2100000, guid: adff45d18540a5041a9b095a8bc576da, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_9e7c43
+    second: {fileID: 2100000, guid: b13c1090c8f24454b8bc04b28272aab2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_9ed877
+    second: {fileID: 2100000, guid: 51113ef31d1e21845bc53d1a18c5a1c5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_9fd89f
+    second: {fileID: 2100000, guid: 50e5767c416a3f344a2d6a4f64550f37, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_a98bc2
+    second: {fileID: 2100000, guid: 881bfddfebba5db4ba6f431bb12d9fcb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_bcda8a
+    second: {fileID: 2100000, guid: 1551de24d3aa42646a4d23808e3f1441, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_vfd_e9c5fb
+    second: {fileID: 2100000, guid: 0dcaac1b28e9ac1429f79af7e6e5f52c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -41,8 +81,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -79,7 +119,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

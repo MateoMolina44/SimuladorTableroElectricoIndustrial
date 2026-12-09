@@ -26,7 +26,7 @@ namespace Tablero.Board
             _text.alignment = TextAlignment.Center;
             _text.characterSize = 0.0011f;
             _text.fontSize = 64;
-            _text.color = new Color(0.08f, 0.2f, 0.1f);
+            _text.color = new Color(1f, 0.35f, 0.3f);
         }
 
         private void Update()
@@ -35,7 +35,8 @@ namespace Tablero.Board
             if (!_board.Energized) { _text.text = ""; return; }
             var rt = _board.Drive(_piece.name);
             _text.text = rt.FaultCode ?? rt.Hz.ToString("0.0", CultureInfo.InvariantCulture);
-            _text.color = rt.FaultCode != null ? new Color(0.6f, 0.05f, 0.05f) : new Color(0.05f, 0.18f, 0.08f);
+            // La pantalla del variador es oscura: dígitos encendidos.
+            _text.color = rt.FaultCode != null ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 0.35f, 0.3f);
         }
     }
 }

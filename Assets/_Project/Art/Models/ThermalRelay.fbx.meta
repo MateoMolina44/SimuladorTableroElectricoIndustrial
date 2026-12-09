@@ -3,7 +3,62 @@ guid: 46c233883702ab4459f2b81090e60662
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_0358f9
+    second: {fileID: 2100000, guid: 94ed4d1e288ec4f4fa6d920278c7f3cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_343f22
+    second: {fileID: 2100000, guid: 5bb371beee3279e40a141c6a85321d2b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_3fd1fc
+    second: {fileID: 2100000, guid: ad75797aefe972e4fb972c7ab6b33261, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_45543e
+    second: {fileID: 2100000, guid: 08465812a69500445905995967ce7e2a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_5c2e2f
+    second: {fileID: 2100000, guid: 7adaaea827d655845bf365f679318521, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_5e1f98
+    second: {fileID: 2100000, guid: c815d6a45a70f2b4a83ea89b13876801, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_61e728
+    second: {fileID: 2100000, guid: ac70b5802c948ff4a8a6503878cc367d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_9fd89f
+    second: {fileID: 2100000, guid: 43bc51010cec24142ab9d16beaa9ed66, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_c27744
+    second: {fileID: 2100000, guid: b8d8f29e8dbb4194c8dae8669ab30098, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_dc5871
+    second: {fileID: 2100000, guid: 788dd860faf30c644b73db30516f3bcc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cnc_th_fa04d7
+    second: {fileID: 2100000, guid: 4925dcc1a3f00b84cbb0b5a803c220ae, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -41,8 +96,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0
@@ -79,7 +134,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []

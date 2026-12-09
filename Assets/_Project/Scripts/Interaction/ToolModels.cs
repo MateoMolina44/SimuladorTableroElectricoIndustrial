@@ -12,6 +12,8 @@ namespace Tablero.Interaction
     /// </summary>
     public sealed class ToolModels : MonoBehaviour
     {
+        private const float TipFitsScrew = 0.11f;
+
         private ToolSelector _tools;
         private UIDocument _ui;
         private ScrewdriverController _screwdriver;
@@ -66,7 +68,10 @@ namespace Tablero.Interaction
             Terminal term = active != null ? active : _screwdriver != null ? _screwdriver.Hovered : null;
             _stand = Mathf.MoveTowards(_stand, active != null ? 1f : 0f, Time.deltaTime * 6f);
             float stand = Mathf.SmoothStep(0f, 1f, _stand);
-            float size = Mathf.Clamp(_tools.CameraController.Span * 0.18f, 0.022f, 0.2f) * Mathf.Lerp(1f, 0.75f, stand);
+            // El grosor sale de la cabeza del tornillo (4,8 mm): la cruz de la punta (radio 0,02 del modelo) la llena.
+            float size = Mathf.Clamp(_tools.CameraController.Span * 0.18f, TipFitsScrew, 0.2f);
+            // El largo se acorta con mucho zoom para que el mango no se meta en la cámara.
+            float length = Mathf.Max(size * 0.4f, Mathf.Min(size * Mathf.Lerp(0.9f, 0.65f, stand), _tools.CameraController.Span * 0.25f));
 
             // Sin apretar va inclinado hacia abajo a la derecha de la pantalla, así no tapa el tornillo.
             Quaternion rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(0.65f, 0.5f, -0.6f).normalized);
@@ -77,7 +82,7 @@ namespace Tablero.Interaction
                 var upright = Quaternion.LookRotation(Vector3.Cross(term.SlotDirection, normal), normal);
                 rotation = Quaternion.Slerp(rotation, upright, stand);
                 // La punta apoya en el centro de la cabeza; sin apretar queda apenas separada.
-                target = term.HeadPoint + rotation * Vector3.up * (size * 0.012f * (1f - stand)) - normal * (0.0004f * stand);
+                target = term.HeadPoint + rotation * Vector3.up * (length * 0.012f * (1f - stand)) - normal * (0.0004f * stand);
             }
             else
             {
@@ -91,7 +96,7 @@ namespace Tablero.Interaction
 
             _root.position = _tip;
             _root.rotation = rotation;
-            _root.localScale = Vector3.one * size;
+            _root.localScale = new Vector3(size, length, size);
 
             // Al llegar al tope hace tope.
             float stop = active != null && active.TorqueNm >= ScrewdriverController.MaxTorqueNm - 0.001f ? Mathf.Sin(Time.time * 60f) * 3f : 0f;

@@ -43,14 +43,24 @@ namespace Tablero.Interaction
             _body = Model3D.Group("Body", _root);
             var prefab = Resources.Load<GameObject>("Models3D/Meter");
             if (prefab != null) Instantiate(prefab, _body, false).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            // La pantalla de la textura trae un número fijo: se tapa con la nuestra.
-            Model3D.Part(_body, PrimitiveType.Cube, new Vector3(0f, 0.17f, 0.665f), new Vector3(0.74f, 0.006f, 0.29f), new Color(0.66f, 0.74f, 0.6f));
+            // Los números van sobre la pantalla del propio modelo (a la textura se le borró el valor impreso).
             var ink = new Color(0.05f, 0.09f, 0.05f);
             _value = Model3D.Text(_body, new Vector3(0.19f, 0.18f, 0.65f), 0.2f, ink, TextAnchor.MiddleRight);
             _unit = Model3D.Text(_body, new Vector3(0.27f, 0.18f, 0.62f), 0.11f, ink);
             _mode = Model3D.Text(_body, new Vector3(-0.25f, 0.18f, 0.765f), 0.065f, ink);
             _redJack = Model3D.Group("Jack Red", _body, new Vector3(0.297f, 0.17f, -0.77f));
             _blackJack = Model3D.Group("Jack Black", _body, new Vector3(0.045f, 0.17f, -0.77f));
+            // Fichas enchufadas: los cables salen de ellas y no del aire.
+            Plug(ref _redJack, Model3D.Red);
+            Plug(ref _blackJack, Model3D.Dark);
+        }
+
+        /// <summary>Ficha banana en el borne del equipo; deja en <paramref name="jack"/> la salida del cable.</summary>
+        private static void Plug(ref Transform jack, Color color)
+        {
+            Model3D.Part(jack, PrimitiveType.Cylinder, new Vector3(0f, 0.04f, 0f), new Vector3(0.14f, 0.04f, 0.14f), color);
+            Model3D.Part(jack, PrimitiveType.Capsule, new Vector3(0f, 0.12f, 0f), new Vector3(0.1f, 0.09f, 0.1f), color);
+            jack = Model3D.Group("Cable End", jack, new Vector3(0f, 0.18f, 0f));
         }
 
         // Punta: la parte metálica toca en el origen y el mango va hacia +Y.
@@ -104,15 +114,15 @@ namespace Tablero.Interaction
 
             var cam = _tools.CameraController.Camera;
             float span = _tools.CameraController.Span;
-            // El equipo queda siempre en el mismo lugar de la pantalla (abajo a la derecha), a media altura de la cámara.
+            // El equipo queda siempre en el mismo lugar de la pantalla (abajo a la derecha, grande y de frente, como parte del HUD).
             var board = new Plane(Vector3.up, new Vector3(0f, 1.02f, 0f));
             var center = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f));
             float distance = board.Raycast(center, out float d) ? d * 0.55f : 0.5f;
-            Vector3 anchor = cam.ViewportToWorldPoint(new Vector3(0.84f, 0.23f, distance));
+            Vector3 anchor = cam.ViewportToWorldPoint(new Vector3(0.845f, 0.345f, distance));
             float screenWidth = 2f * distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
             _body.position = anchor;
-            _body.rotation = cam.transform.rotation * Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(-8f, 0f, -5f);
-            _body.localScale = Vector3.one * (screenWidth * 0.082f);
+            _body.rotation = cam.transform.rotation * Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(-4f, 0f, 0f);
+            _body.localScale = Vector3.one * (screenWidth * 0.164f);
 
             float size = Mathf.Clamp(span * 0.16f, 0.022f, 0.19f);
             Probes(cam, size, distance);
@@ -159,8 +169,8 @@ namespace Tablero.Interaction
             var black = _meter.Black;
             Vector3 redAxis = new Vector3(-0.5f, 0.7f, -0.45f).normalized, blackAxis = new Vector3(0.5f, 0.7f, -0.45f).normalized;
             // La punta que falta apoyar sigue al cursor; las que sobran esperan junto al equipo.
-            Vector3 restRed = cam.ViewportToWorldPoint(new Vector3(0.76f, 0.1f, distance));
-            Vector3 restBlack = cam.ViewportToWorldPoint(new Vector3(0.66f, 0.15f, distance));
+            Vector3 restRed = cam.ViewportToWorldPoint(new Vector3(0.715f, 0.09f, distance));
+            Vector3 restBlack = cam.ViewportToWorldPoint(new Vector3(0.655f, 0.17f, distance));
             Vector3 redGoal = red != null ? red.transform.position + Vector3.up * 0.004f : pointing ? cursor : restRed;
             Vector3 blackGoal = black != null ? black.transform.position + Vector3.up * 0.004f
                 : red != null && pointing ? cursor : restBlack;
@@ -180,7 +190,7 @@ namespace Tablero.Interaction
         }
 
         /// <summary>Cable con panza entre el equipo y la punta.</summary>
-        private static void Cable(LineRenderer line, Vector3 from, Vector3 to, float width)
+        private void Cable(LineRenderer line, Vector3 from, Vector3 to, float width)
         {
             float sag = Vector3.Distance(from, to) * 0.35f;
             Vector3 a = from + Vector3.back * sag, b = to + Vector3.back * sag;
@@ -189,7 +199,7 @@ namespace Tablero.Interaction
                 float t = i / (line.positionCount - 1f), u = 1f - t;
                 line.SetPosition(i, u * u * u * from + 3f * u * u * t * a + 3f * u * t * t * b + t * t * t * to);
             }
-            line.widthMultiplier = width;
+            line.widthCurve = AnimationCurve.Linear(0f, _body.localScale.x * 0.07f, 1f, width);
         }
 
         /// <summary>Pantalla tipo calculadora: los dígitos cuentan hasta el valor medido.</summary>

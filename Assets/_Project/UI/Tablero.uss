@@ -663,7 +663,7 @@
 /* ---------- Seguimiento de la actividad ---------- */
 #track { position: absolute; left: 24px; top: 24px; width: 390px; }
 .track-block { flex-direction: row; margin-bottom: 4px; border-radius: 6px; overflow: hidden; background-color: rgba(10, 10, 10, 0.84); }
-.track-number { width: 46px; flex-shrink: 0; margin: 0; padding: 0; font-size: 24px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 255, 255); background-color: rgba(255, 255, 255, 0.12); }
+.track-number { width: 46px; flex-shrink: 0; margin: 0; padding: 0; font-size: 24px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 255, 255); }
 .track-body { flex-grow: 1; flex-shrink: 1; padding: 10px 10px 10px 12px; }
 .track-head { flex-direction: row; align-items: flex-start; }
 #track-title { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 3px 0 0 0; font-size: 17px; -unity-font-style: bold; white-space: normal; color: rgb(255, 255, 255); }
@@ -715,7 +715,7 @@
 .acc-hit:hover { background-color: rgba(255, 255, 255, 0.07); }
 .acc-hit:focus { border-color: rgba(255, 255, 255, 0.6); }
 
-.activity-photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0.6; -unity-background-scale-mode: scale-and-crop; }
+.activity-photo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0.48; -unity-background-scale-mode: scale-and-crop; }
 .activity-title { margin: 0 48px 0 0; padding: 0; font-size: 22px; -unity-font-style: bold; white-space: normal; color: rgb(255, 255, 255); text-shadow: 0 1px 8px rgb(0, 0, 0); }
 .activity-summary { margin: 0; padding: 0; font-size: 15px; white-space: normal; color: rgb(255, 255, 255); text-shadow: 0 1px 6px rgb(0, 0, 0); }
 .activity-info { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; margin: 0; padding: 4px; border-width: 0; border-radius: 18px; background-color: rgba(0, 0, 0, 0.55); color: rgb(255, 255, 255); }
@@ -739,8 +739,8 @@
 #brief-start:hover, #brief-start:focus { background-color: rgb(205, 205, 205); }
 .activity-background, .activity-shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .activity-shade { -unity-background-scale-mode: stretch-to-fill; }
-.acc-card .activity-photo { transition-property: opacity; transition-duration: 0.28s; opacity: 0.35; }
-.acc--open .activity-photo { opacity: 0.6; }
+.acc-card .activity-photo { transition-property: opacity; transition-duration: 0.28s; opacity: 0.28; }
+.acc--open .activity-photo { opacity: 0.48; }
 
 /* Brief: subtítulo y texto juntos, cerca de sus bordes */
 .acc--text .acc-content { justify-content: flex-start; padding: 12px 18px; }
