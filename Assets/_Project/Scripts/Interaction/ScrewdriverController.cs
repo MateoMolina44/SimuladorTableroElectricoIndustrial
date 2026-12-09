@@ -25,6 +25,7 @@ namespace Tablero.Interaction
         [SerializeField] private float _degreesPerNm = 540f;
 
         private MaterialPropertyBlock _block;
+        private Vector2 _pressedAt;
 
         public Terminal Hovered { get; private set; }
         public Terminal Active { get; private set; }
@@ -53,7 +54,7 @@ namespace Tablero.Interaction
             if (mouse == null || !_tools.IsActive(ToolKind.Screwdriver))
             {
                 Hovered = null;
-                Active = null;
+                Release();
                 return;
             }
 
@@ -61,14 +62,21 @@ namespace Tablero.Interaction
                 ? null
                 : TerminalPicker.Pick(_tools.CameraController.Camera.ScreenPointToRay(mouse.position.ReadValue()));
 
-            if (mouse.leftButton.wasPressedThisFrame) Active = Hovered;
-            if (!mouse.leftButton.isPressed || Active != Hovered)
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                Active = Hovered;
+                _pressedAt = mouse.position.ReadValue();
+            }
+            // Sin mover el mouse se sigue apretando, aunque la cámara se esté acomodando.
+            bool moved = Active != Hovered && Vector2.Distance(mouse.position.ReadValue(), _pressedAt) > 40f;
+            if (!mouse.leftButton.isPressed || moved)
             {
                 if (Active != null && mouse.leftButton.wasReleasedThisFrame) Tightened?.Invoke(Active);
-                Active = null;
+                Release();
                 return;
             }
             if (Active == null || !Active.Owner.IsMounted) return;
+            _tools.CameraController.Lean(Active.HeadPoint, LeanDegrees);
 
             bool loosen = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
             float before = Active.TorqueNm;
@@ -80,6 +88,14 @@ namespace Tablero.Interaction
             // El tornillo gira sobre su propio eje: la normal del frente del aparato (sentido horario visto de frente al apretar).
             Active.transform.Rotate(Active.Owner.transform.forward, (after - before) * _degreesPerNm, Space.World);
             ApplyColor(Active);
+        }
+
+        private const float LeanDegrees = 34f;
+
+        private void Release()
+        {
+            if (Active != null) _tools.CameraController.Lean(default, 0f);
+            Active = null;
         }
 
         public static Color TorqueColor(float torqueNm)

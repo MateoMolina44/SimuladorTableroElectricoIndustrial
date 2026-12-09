@@ -57,6 +57,19 @@ namespace Tablero.Player
             Overview(true);
         }
 
+        private Vector3 _leanPivot;
+        private float _lean, _leanGoal;
+
+        /// <summary>
+        /// Inclina la vista alrededor de <paramref name="pivot"/>, que queda en el mismo lugar de la pantalla
+        /// (para ver de costado una herramienta apoyada de punta). Con 0 grados vuelve a la vista cenital.
+        /// </summary>
+        public void Lean(Vector3 pivot, float degrees)
+        {
+            if (degrees > 0f) _leanPivot = pivot;
+            _leanGoal = degrees;
+        }
+
         /// <summary>Todo el tablero en pantalla (ancho necesario para que entre también el alto).</summary>
         public void Overview(bool instant = false)
         {
@@ -167,6 +180,8 @@ namespace Tablero.Player
             var t = _camera.transform;
             t.position = _target + dir * dist;
             t.rotation = Quaternion.LookRotation(-dir, Up);
+            _lean = Mathf.Lerp(_lean, _leanGoal, 1f - Mathf.Exp(-9f * Time.unscaledDeltaTime));
+            if (_lean > 0.05f) t.RotateAround(_leanPivot, Vector3.right, -_lean);
         }
 
         private Vector3 ClampToBoard(Vector3 p)

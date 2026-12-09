@@ -14,7 +14,7 @@ disparo de protecciones y el motor girando.
 - Menú: elegir una actividad (Básica, Intermedia o Avanzada) o el tablero libre. El ícono de información muestra de qué se trata antes de entrar.
 - Cámara: rueda = zoom hacia el cursor, clic derecho o medio + arrastrar = desplazar, WASD/flechas, 0 = vista general.
 - Almacén: acercar el mouse al borde inferior y arrastrar una pieza hasta un riel.
-- Herramientas (columna derecha): 1 Mano (colocar y operar), 2 Destornillador (mantener clic aprieta, Shift afloja), 3 Cable (arrastrar de borne a borne), 4 Multímetro y parámetros. Cada herramienta se ve en 3D sobre el tablero.
+- Herramientas (columna derecha): 1 Mano (colocar y operar), 2 Destornillador (mantener clic aprieta, Shift afloja), 3 Cable (arrastrar de borne a borne), 4 Multímetro y parámetros. El destornillador y el multímetro se ven en 3D sobre el tablero.
 - Energizar: clic en la térmica general, la caja que está al costado derecho del tablero (otro clic la baja).
 - Seguimiento (arriba a la izquierda): paso actual con sus mini-pasos; la lamparita da una pista y acerca la cámara.
 - Escape: opciones, releer el problema, tutorial. F1 vuelve al menú.
@@ -46,3 +46,7 @@ Abrir la carpeta con Unity Hub y cargar la escena de `Assets/_Project/Scenes`.
 
 - Unity **6000.3.14f1** (URP 17.3)
 - Input System 1.19
+
+## Créditos
+
+Modelos 3D de terceros y sus licencias: [CREDITS.md](CREDITS.md).

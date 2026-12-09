@@ -275,6 +275,7 @@ namespace Tablero.Interaction
                 if (MainBreaker.Instance != null && MainBreaker.Instance.Hovered) icon = HudIcon.Power;
                 else switch (_tools.Current)
                 {
+                    case ToolKind.Wire: if (terminal) icon = HudIcon.Wire; break;
                     case ToolKind.Hand:
                         if (wire || (hit && h.collider.GetComponentInParent<DinMountable>() != null)) icon = HudIcon.Hand;
                         break;
@@ -447,9 +448,9 @@ namespace Tablero.Interaction
             var panel = _document.rootVisualElement.panel;
             Vector2 mouse = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
             Vector2 p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(mouse.x, Screen.height - mouse.y));
-            // Arriba del tornillo: la punta del destornillador queda a la vista.
-            _torqueTip.style.left = p.x - 85f;
-            _torqueTip.style.top = p.y - 190f;
+            // A la izquierda del tornillo: no tapa ni la punta ni el mango del destornillador.
+            _torqueTip.style.left = p.x - 290f;
+            _torqueTip.style.top = p.y - 25f;
         }
 
         private void AddToolButton(VisualElement parent, string text, HudIcon icon, ToolKind tool)

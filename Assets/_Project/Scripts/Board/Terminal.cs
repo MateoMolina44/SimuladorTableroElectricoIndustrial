@@ -35,6 +35,14 @@ namespace Tablero.Board
             _index = index;
         }
 
+        private Vector3 _headLocal;
+        private Vector3 _slotLocal = Vector3.right;
+
+        /// <summary>Centro de la cabeza del tornillo (donde apoya la punta del destornillador).</summary>
+        public Vector3 HeadPoint => transform.TransformPoint(_headLocal);
+        /// <summary>Dirección actual de una de las ranuras de la cruz.</summary>
+        public Vector3 SlotDirection => transform.TransformDirection(_slotLocal);
+
         private void Start() => BuildScrewHead();
 
         /// <summary>Cabeza del tornillo con ranura en cruz; es hija del borne, así gira al atornillar.</summary>
@@ -48,6 +56,8 @@ namespace Tablero.Board
             var face0 = Quaternion.LookRotation(front, Owner.transform.up);
             Piece(PrimitiveType.Cylinder, face + front * 0.0004f, face0 * Quaternion.Euler(90f, 0f, 0f),
                 new Vector3(0.0048f, 0.0005f, 0.0048f), new Color(0.55f, 0.57f, 0.6f));
+            _headLocal = transform.InverseTransformPoint(face + front * 0.0012f);
+            _slotLocal = transform.InverseTransformDirection(face0 * Vector3.right);
             var slot = new Color(0.06f, 0.06f, 0.07f);
             Piece(PrimitiveType.Cube, face + front * 0.00095f, face0, new Vector3(0.0038f, 0.0008f, 0.0003f), slot);
             Piece(PrimitiveType.Cube, face + front * 0.00095f, face0, new Vector3(0.0008f, 0.0038f, 0.0003f), slot);

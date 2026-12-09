@@ -116,3 +116,7 @@ InitTestScene*.unity*
 # Capturas de verificación
 /Screenshots/
 /AgentScripts/
+
+# Modelos con licencia Sketchfab Standard: se usan en el juego pero no se pueden publicar sueltos (ver CREDITS.md)
+/Assets/_Project/Resources/Licensed/
+/Assets/_Project/Resources/Licensed.meta

@@ -8,12 +8,13 @@ namespace Tablero.Interaction
 {
     /// <summary>
     /// Térmica general: una caja con un interruptor de tres polos al costado derecho del tablero. Un clic sube la
-    /// palanca y energiza; otro la baja. La mirilla queda roja con tensión y verde sin tensión.
+    /// palanca y energiza; otro la baja. El rótulo queda rojo con tensión y verde sin tensión.
     /// </summary>
     public sealed class MainBreaker : MonoBehaviour
     {
         private static readonly Vector3 Position = new Vector3(0.568f, 0.9f, 0.02f);   // sobre la mesa, a la derecha
-        private const float Width = 0.105f, Height = 0.15f, Depth = 0.17f;
+        private const float Width = 0.105f, Height = 0.05f, Depth = 0.2f;
+        private const float BreakerHeight = 0.12f, LeverThrow = 48f;
 
         public static MainBreaker Instance { get; private set; }
 
@@ -25,7 +26,8 @@ namespace Tablero.Interaction
         private UIDocument _ui;
         private BoxCollider _collider;
         private Transform _root, _lever;
-        private Renderer _window, _frame;
+        private Renderer _frame;
+        private Quaternion _leverRest;
         private TextMesh _state;
         private float _on;
 
@@ -45,33 +47,27 @@ namespace Tablero.Interaction
             _root = new GameObject("Main Breaker").transform;
             _root.position = Position;
             _collider = _root.gameObject.AddComponent<BoxCollider>();
-            _collider.center = new Vector3(0f, Height * 0.5f + 0.015f, 0f);
-            _collider.size = new Vector3(Width, Height + 0.03f, Depth);
+            _collider.center = new Vector3(0f, (Height + BreakerHeight) * 0.5f, 0f);
+            _collider.size = new Vector3(Width, Height + BreakerHeight, Depth);
 
             // Caja, tapa y caño hacia el gabinete.
             Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, Height * 0.5f, 0f), new Vector3(Width, Height, Depth), Model3D.Grey, shadows: true);
-            _frame = Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, Height + 0.002f, 0f), new Vector3(Width - 0.012f, 0.004f, Depth - 0.012f), Model3D.Dark);
-            Model3D.Part(_root, PrimitiveType.Cylinder, new Vector3(-Width * 0.5f - 0.018f, Height * 0.7f, -0.03f), new Vector3(0.022f, 0.045f, 0.022f),
+            _frame = Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, Height + 0.002f, 0f), new Vector3(Width - 0.01f, 0.004f, Depth - 0.01f), Model3D.Dark);
+            Model3D.Part(_root, PrimitiveType.Cylinder, new Vector3(-Width * 0.5f - 0.018f, Height * 0.6f, -0.03f), new Vector3(0.022f, 0.045f, 0.022f),
                 Model3D.Dark, new Vector3(0f, 0f, 90f));
 
-            // Cuerpo de la térmica: tres polos con sus tornillos.
-            float top = Height + 0.016f;
-            for (int i = 0; i < 3; i++)
+            // Térmica tripolar «YCB7-63N» de cncelectric (CC BY 4.0), con la palanca como pieza aparte.
+            var prefab = Resources.Load<GameObject>("Models3D/Breaker");
+            if (prefab != null)
             {
-                float x = (i - 1) * 0.027f;
-                Model3D.Part(_root, PrimitiveType.Cube, new Vector3(x, top - 0.004f, 0f), new Vector3(0.0255f, 0.024f, 0.1f), Model3D.White, shadows: true);
-                foreach (float z in new[] { -0.041f, 0.041f })
-                    Model3D.Part(_root, PrimitiveType.Cylinder, new Vector3(x, top + 0.009f, z), new Vector3(0.009f, 0.002f, 0.009f), Model3D.Steel);
+                var model = Instantiate(prefab, _root, false);
+                model.transform.localPosition = new Vector3(0f, Height + 0.004f, 0f);
+                _lever = model.transform.Find("Lever");
+                if (_lever != null) _leverRest = _lever.localRotation;
             }
-            _window = Model3D.Part(_root, PrimitiveType.Cube, new Vector3(0f, top + 0.0085f, -0.028f), new Vector3(0.06f, 0.002f, 0.007f), Color.green);
 
-            // Palanca: se desliza y se inclina al accionarla.
-            _lever = Model3D.Group("Lever", _root, new Vector3(0f, top + 0.006f, 0.004f));
-            Model3D.Part(_lever, PrimitiveType.Cube, new Vector3(0f, 0.011f, 0f), new Vector3(0.07f, 0.022f, 0.014f), Model3D.Dark, shadows: true);
-            Model3D.Part(_lever, PrimitiveType.Cylinder, new Vector3(0f, 0.023f, 0f), new Vector3(0.014f, 0.074f, 0.014f), Model3D.Red, new Vector3(0f, 0f, 90f));
-
-            Model3D.Text(_root, new Vector3(0f, Height + 0.006f, 0.066f), 0.017f, Color.white).text = "GENERAL";
-            _state = Model3D.Text(_root, new Vector3(0f, Height + 0.006f, -0.066f), 0.017f, Color.white);
+            Model3D.Text(_root, new Vector3(0f, Height + 0.006f, 0.09f), 0.013f, Color.white).text = "GENERAL";
+            _state = Model3D.Text(_root, new Vector3(0f, Height + 0.006f, -0.088f), 0.013f, Color.white);
         }
 
         private void Update()
@@ -86,13 +82,10 @@ namespace Tablero.Interaction
             bool energized = _board.Energized;
             _on = Mathf.MoveTowards(_on, energized ? 1f : 0f, Time.unscaledDeltaTime * 7f);
             float k = Mathf.SmoothStep(0f, 1f, _on);
-            var p = _lever.localPosition;
-            p.z = Mathf.Lerp(-0.012f, 0.022f, k);
-            _lever.localPosition = p;
-            _lever.localRotation = Quaternion.Euler(Mathf.Lerp(-28f, 28f, k), 0f, 0f);
-            _window.material.color = energized ? Model3D.Red : new Color(0.15f, 0.75f, 0.25f);
+            if (_lever != null) _lever.localRotation = Quaternion.Euler(LeverThrow * k, 0f, 0f) * _leverRest;
             _frame.material.color = Hovered ? Model3D.Yellow : Model3D.Dark;
             _state.text = energized ? "I  ON" : "O  OFF";
+            _state.color = energized ? new Color(1f, 0.35f, 0.3f) : new Color(0.4f, 0.95f, 0.45f);
         }
 
         private void OnDestroy()

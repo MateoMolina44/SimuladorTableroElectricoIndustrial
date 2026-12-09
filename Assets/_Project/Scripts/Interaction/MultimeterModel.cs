@@ -15,10 +15,10 @@ namespace Tablero.Interaction
         private Multimeter _meter;
         private ToolSelector _tools;
         private UIDocument _ui;
-        private Transform _root, _body, _knob, _red, _black, _clamp, _jawL, _jawR, _redJack, _blackJack;
+        private Transform _root, _body, _red, _black, _clamp, _jawL, _jawR, _redJack, _blackJack;
         private LineRenderer _redLead, _blackLead;
         private TextMesh _value, _unit, _mode;
-        private float _shown, _target, _knobAngle, _closed;
+        private float _shown, _target, _closed;
         private Vector3 _redPos, _blackPos, _clampPos;
         private bool _wasShown;
 
@@ -37,34 +37,20 @@ namespace Tablero.Interaction
             _root.gameObject.SetActive(false);
         }
 
-        // Equipo: ancho 1, alto 1,6 (acostado, mirando a la cámara).
+        // Modelo «MultiMeter - FREE» de Mathieu Godard (CC BY 4.0): ancho 1,06, acostado, pantalla hacia +Z.
         private void BuildBody()
         {
             _body = Model3D.Group("Body", _root);
-            Model3D.Part(_body, PrimitiveType.Cube, Vector3.zero, new Vector3(1.06f, 0.16f, 1.66f), Model3D.Yellow);
-            Model3D.Part(_body, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0f), new Vector3(0.9f, 0.08f, 1.5f), Model3D.Dark);
-            Model3D.Part(_body, PrimitiveType.Cube, new Vector3(0f, 0.105f, 0.46f), new Vector3(0.8f, 0.02f, 0.46f), new Color(0.66f, 0.74f, 0.6f));
+            var prefab = Resources.Load<GameObject>("Models3D/Meter");
+            if (prefab != null) Instantiate(prefab, _body, false).transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            // La pantalla de la textura trae un número fijo: se tapa con la nuestra.
+            Model3D.Part(_body, PrimitiveType.Cube, new Vector3(0f, 0.17f, 0.665f), new Vector3(0.74f, 0.006f, 0.29f), new Color(0.66f, 0.74f, 0.6f));
             var ink = new Color(0.05f, 0.09f, 0.05f);
-            _value = Model3D.Text(_body, new Vector3(0.2f, 0.13f, 0.45f), 0.27f, ink, TextAnchor.MiddleRight);
-            _unit = Model3D.Text(_body, new Vector3(0.3f, 0.13f, 0.4f), 0.15f, ink);
-            _mode = Model3D.Text(_body, new Vector3(-0.3f, 0.13f, 0.62f), 0.09f, ink);
-
-            _knob = Model3D.Group("Knob", _body, new Vector3(0f, 0.14f, -0.12f));
-            Model3D.Part(_knob, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.38f, 0.1f, 0.38f), Model3D.Grey);
-            Model3D.Part(_knob, PrimitiveType.Cube, new Vector3(0f, 0.06f, 0.09f), new Vector3(0.06f, 0.03f, 0.18f), Model3D.White);
-            Model3D.Text(_body, new Vector3(-0.3f, 0.11f, 0.07f), 0.13f, Color.white).text = "V";
-            Model3D.Text(_body, new Vector3(0.3f, 0.11f, 0.07f), 0.13f, Color.white).text = "A";
-
-            _blackJack = Jack(-0.22f, Model3D.Grey);
-            _redJack = Jack(0.22f, Model3D.Red);
-        }
-
-        private Transform Jack(float x, Color color)
-        {
-            var jack = Model3D.Group("Jack", _body, new Vector3(x, 0.11f, -0.58f));
-            Model3D.Part(jack, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.17f, 0.04f, 0.17f), color);
-            Model3D.Part(jack, PrimitiveType.Cylinder, new Vector3(0f, 0.025f, 0f), new Vector3(0.08f, 0.02f, 0.08f), Model3D.Dark);
-            return jack;
+            _value = Model3D.Text(_body, new Vector3(0.19f, 0.18f, 0.65f), 0.2f, ink, TextAnchor.MiddleRight);
+            _unit = Model3D.Text(_body, new Vector3(0.27f, 0.18f, 0.62f), 0.11f, ink);
+            _mode = Model3D.Text(_body, new Vector3(-0.25f, 0.18f, 0.765f), 0.065f, ink);
+            _redJack = Model3D.Group("Jack Red", _body, new Vector3(0.297f, 0.17f, -0.77f));
+            _blackJack = Model3D.Group("Jack Black", _body, new Vector3(0.045f, 0.17f, -0.77f));
         }
 
         // Punta: la parte metálica toca en el origen y el mango va hacia +Y.
@@ -122,11 +108,11 @@ namespace Tablero.Interaction
             var board = new Plane(Vector3.up, new Vector3(0f, 1.02f, 0f));
             var center = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f));
             float distance = board.Raycast(center, out float d) ? d * 0.55f : 0.5f;
-            Vector3 anchor = cam.ViewportToWorldPoint(new Vector3(0.82f, 0.46f, distance));
+            Vector3 anchor = cam.ViewportToWorldPoint(new Vector3(0.84f, 0.23f, distance));
             float screenWidth = 2f * distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
             _body.position = anchor;
             _body.rotation = cam.transform.rotation * Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(-8f, 0f, -5f);
-            _body.localScale = Vector3.one * (screenWidth * 0.095f);
+            _body.localScale = Vector3.one * (screenWidth * 0.082f);
 
             float size = Mathf.Clamp(span * 0.16f, 0.022f, 0.19f);
             Probes(cam, size, distance);
@@ -173,8 +159,8 @@ namespace Tablero.Interaction
             var black = _meter.Black;
             Vector3 redAxis = new Vector3(-0.5f, 0.7f, -0.45f).normalized, blackAxis = new Vector3(0.5f, 0.7f, -0.45f).normalized;
             // La punta que falta apoyar sigue al cursor; las que sobran esperan junto al equipo.
-            Vector3 restRed = cam.ViewportToWorldPoint(new Vector3(0.85f, 0.25f, distance));
-            Vector3 restBlack = cam.ViewportToWorldPoint(new Vector3(0.72f, 0.28f, distance));
+            Vector3 restRed = cam.ViewportToWorldPoint(new Vector3(0.76f, 0.1f, distance));
+            Vector3 restBlack = cam.ViewportToWorldPoint(new Vector3(0.66f, 0.15f, distance));
             Vector3 redGoal = red != null ? red.transform.position + Vector3.up * 0.004f : pointing ? cursor : restRed;
             Vector3 blackGoal = black != null ? black.transform.position + Vector3.up * 0.004f
                 : red != null && pointing ? cursor : restBlack;
@@ -225,8 +211,6 @@ namespace Tablero.Interaction
             _value.text = text;
             _unit.text = unit;
             _mode.text = clamp ? "PINZA" : "V CA";
-            _knobAngle = Mathf.MoveTowards(_knobAngle, clamp ? 55f : -55f, Time.deltaTime * 400f);
-            _knob.localRotation = Quaternion.Euler(0f, _knobAngle, 0f);
         }
 
         private void OnDestroy()

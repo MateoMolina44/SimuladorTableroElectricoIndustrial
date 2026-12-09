@@ -52,6 +52,8 @@ namespace Tablero.Interaction
             home.Add(MenuButton("Jugar", () => { home.style.display = DisplayStyle.None; select.style.display = DisplayStyle.Flex; }));
             home.Add(MenuButton("Tablero libre", () => Choose(TaskLibrary.SandboxId)));
             home.Add(MenuButton("Salir", Application.Quit));
+            // Atribución de los modelos 3D de terceros (ver CREDITS.md).
+            home.Add(new Label("Modelos 3D: Mathieu Godard y cncelectric (CC BY 4.0), utgard225 (Sketchfab)") { name = "menu-credits" });
             _overlay.Add(home);
 
             BuildSelection(select, () => { select.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; });

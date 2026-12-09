@@ -751,3 +751,5 @@
 
 /* El multímetro 3D muestra la lectura: el panel queda para elegir modo y entender el valor */
 #meter-title, #meter-lcd { display: none; }
+
+#menu-credits { margin-top: 12px; font-size: 12px; white-space: normal; color: rgba(255, 255, 255, 0.55); }
