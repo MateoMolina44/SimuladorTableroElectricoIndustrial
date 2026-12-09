@@ -11,11 +11,22 @@ Al energizar se ven las consecuencias físicas: corriente, caída de tensión, c
 disparo de protecciones y el motor girando.
 
 ## Cómo se juega
-- Menú: elegir una tarea (Básica / Intermedia / Avanzada) o el tablero libre. F1 vuelve al menú.
+- Menú: elegir una actividad (Básica, Intermedia o Avanzada) o el tablero libre. El ícono de información muestra de qué se trata antes de entrar.
 - Cámara: rueda = zoom hacia el cursor, clic derecho o medio + arrastrar = desplazar, WASD/flechas, 0 = vista general.
-- Herramientas: 1 Mano (colocar y operar), 2 Destornillador (mantener clic aprieta, Shift afloja), 3 Cable (arrastrar de borne a borne).
-- Clic en una pieza con el tablero energizado abre su panel de configuración.
-- Guía: «Pista», «Mostrar» (lleva la cámara al lugar), «Pasos», «Problema».
+- Almacén: acercar el mouse al borde inferior y arrastrar una pieza hasta un riel.
+- Herramientas (columna derecha): 1 Mano (colocar y operar), 2 Destornillador (mantener clic aprieta, Shift afloja), 3 Cable (arrastrar de borne a borne), 4 Multímetro, parámetros y energizar.
+- Seguimiento (arriba a la izquierda): paso actual con sus mini-pasos; la lamparita da una pista y acerca la cámara.
+- Escape: opciones, releer el problema, tutorial. F1 vuelve al menú.
+
+## Cómo abrir el proyecto
+Los modelos y las imágenes van con Git LFS, así que hay que tenerlo instalado antes de clonar.
+
+```sh
+git lfs install
+git clone https://github.com/MateoMolina44/SimuladorTableroElectricoIndustrial.git
+```
+
+Abrir la carpeta con Unity Hub y cargar la escena de `Assets/_Project/Scenes`.
 
 ## Documentación
 
@@ -34,4 +45,3 @@ disparo de protecciones y el motor girando.
 
 - Unity **6000.3.14f1** (URP 17.3)
 - Input System 1.19
-- (VR) OpenXR + XR Interaction Toolkit 3.x — ver ROADMAP
