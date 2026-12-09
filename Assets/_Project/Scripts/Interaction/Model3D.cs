@@ -35,6 +35,7 @@ namespace Tablero.Interaction
             if (type == PrimitiveType.Cylinder || type == PrimitiveType.Capsule) size.y *= 0.5f;
             go.transform.localScale = size;
             var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = Tablero.Board.RuntimeMaterials.Lit;
             r.material.color = color;
             if (!shadows) r.shadowCastingMode = ShadowCastingMode.Off;
             return r;

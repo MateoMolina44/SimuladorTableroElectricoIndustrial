@@ -62,7 +62,9 @@ namespace Tablero.Board
             go.transform.localScale = size;
             go.transform.SetParent(transform, true);
             go.AddComponent<TintIgnore>();
-            go.GetComponent<Renderer>().material.color = color;
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = RuntimeMaterials.Lit;
+            r.material.color = color;
         }
 
         public void SetTorque(float torqueNm)
