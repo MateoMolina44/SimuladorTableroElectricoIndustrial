@@ -48,110 +48,158 @@ namespace Tablero.Interaction
             var home = new VisualElement { name = "menu-home" };
             home.Add(new Label("TABLERO") { name = "menu-brand" });
             home.Add(new Label("Simulador de tablero eléctrico industrial") { name = "menu-subtitle" });
-            var card = new VisualElement { name = "menu-card" };
-            home.Add(MenuButton("Jugar", () => { home.style.display = DisplayStyle.None; card.style.display = DisplayStyle.Flex; }));
+            var select = new VisualElement { name = "menu-select", pickingMode = PickingMode.Ignore };
+            home.Add(MenuButton("Jugar", () => { home.style.display = DisplayStyle.None; select.style.display = DisplayStyle.Flex; }));
             home.Add(MenuButton("Tablero libre", () => Choose(TaskLibrary.SandboxId)));
             home.Add(MenuButton("Salir", Application.Quit));
             _overlay.Add(home);
 
-            card.AddToClassList("tb-panel");
-            card.style.display = DisplayStyle.None;
-            card.Add(new Label("Elegí una actividad") { name = "menu-title" });
-            // Sin barra visible: se baja con la rueda para llegar a la última dificultad.
+            BuildSelection(select, () => { select.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; });
+            select.style.display = DisplayStyle.None;
+            _overlay.Add(select);
+            root.Add(_overlay);
+        }
+
+        private const float ListWidth = 704f, CardHeight = 260f;
+        private VisualElement _aside;
+        private string _asideTask;
+
+        /// <summary>
+        /// Selector: una fila por dificultad, siempre desplegadas, con las actividades una al lado de la otra. Sin
+        /// barra: se baja con la rueda. El adelanto de una actividad aparece a la derecha, fuera del panel.
+        /// </summary>
+        private void BuildSelection(VisualElement select, System.Action back)
+        {
+            var panel = new VisualElement { name = "menu-card" };
+            panel.AddToClassList("tb-panel");
+
+            var head = new VisualElement { name = "menu-head" };
+            head.Add(new Label("Elegí una actividad") { name = "menu-title" });
+            var arrow = new Button(() => { HideAside(); back(); }) { tooltip = "Volver" };
+            arrow.AddToClassList("back-arrow");
+            arrow.Add(new IconElement(HudIcon.Back));
+            head.Add(arrow);
+            panel.Add(head);
+
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "menu-scroll" };
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            var groups = new System.Collections.Generic.List<(VisualElement body, Button head)>();
+            scroll.mouseWheelScrollSize = 600f;
             foreach (var group in TaskLibrary.All.GroupBy(t => t.Difficulty))
             {
-                var head = new Button { name = "menu-group" };
-                var body = new VisualElement { name = "menu-group-body" };
-                string title = TaskDefinition.DifficultyName(group.Key);
-                groups.Add((body, head));
-                foreach (var t in group) body.Add(ActivityCard(t));
-                head.clicked += () =>
-                {
-                    bool open = body.style.display == DisplayStyle.None;
-                    foreach (var (b2, h2) in groups) { b2.style.display = DisplayStyle.None; h2.text = "▸  " + (string)h2.userData; }
-                    if (open) { body.style.display = DisplayStyle.Flex; head.text = "▾  " + title; }
-                };
-                head.userData = title;
-                head.text = "▸  " + title;
-                body.style.display = DisplayStyle.None;
-                scroll.Add(head);
-                scroll.Add(body);
+                var tasks = group.ToList();
+                var heading = new Label(TaskDefinition.DifficultyName(group.Key));
+                heading.AddToClassList("menu-difficulty");
+                scroll.Add(heading);
+                var row = new Accordion(ListWidth, CardHeight, tasks.Select(ActivityCard).ToList(), i => ShowBrief(tasks[i]));
+                row.Opened += _ => HideAside();
+                scroll.Add(row);
             }
-            card.Add(scroll);
-            var back = new Button(() => { card.style.display = DisplayStyle.None; home.style.display = DisplayStyle.Flex; }) { text = "Volver" };
-            back.AddToClassList("menu-quit");
-            card.Add(back);
-            _overlay.Add(card);
-            root.Add(_overlay);
+            panel.Add(scroll);
+            select.Add(panel);
+
+            _aside = new VisualElement { name = "menu-aside" };
+            _aside.AddToClassList("tb-panel");
+            select.Add(_aside);
+            HideAside();
+        }
+
+        /// <summary>Tarjeta: foto del tablero armado, título arriba, explicación abajo e ícono del adelanto.</summary>
+        private Accordion.Item ActivityCard(TaskDefinition task)
+        {
+            var photo = new VisualElement();
+            photo.AddToClassList("activity-photo");
+            var tex = Resources.Load<Texture2D>("TaskThumbs/" + task.Id);
+            if (tex != null) photo.style.backgroundImage = tex;
+            // Degradado sin bordes para que el texto se lea sobre las zonas claras de la foto.
+            var background = new VisualElement();
+            background.AddToClassList("activity-background");
+            var shade = new VisualElement { pickingMode = PickingMode.Ignore };
+            shade.AddToClassList("activity-shade");
+            shade.style.backgroundImage = Shade();
+            background.Add(photo);
+            background.Add(shade);
+
+            var content = new VisualElement();
+            var title = new Label(task.Title) { pickingMode = PickingMode.Ignore };
+            title.AddToClassList("activity-title");
+            var summary = new Label(task.Summary) { pickingMode = PickingMode.Ignore };
+            summary.AddToClassList("activity-summary");
+            content.Add(title);
+            content.Add(summary);
+
+            var info = new Button(() => ToggleAside(task)) { tooltip = "De qué se trata" };
+            info.AddToClassList("activity-info");
+            info.Add(new IconElement(HudIcon.Info));
+            return new Accordion.Item { Title = task.Title, Background = background, Content = content, Action = info };
+        }
+
+        private static Texture2D _shade;
+
+        /// <summary>Oscurece arriba y abajo, donde van el título y la explicación.</summary>
+        private static Texture2D Shade()
+        {
+            if (_shade != null) return _shade;
+            const int h = 128;
+            _shade = new Texture2D(1, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+            {
+                float t = y / (h - 1f);   // 0 abajo, 1 arriba
+                float alpha = Mathf.Max(Mathf.SmoothStep(0.85f, 0f, t / 0.5f), Mathf.SmoothStep(0f, 0.55f, (t - 0.6f) / 0.4f));
+                _shade.SetPixel(0, y, new Color(0f, 0f, 0f, alpha));
+            }
+            _shade.Apply();
+            return _shade;
+        }
+
+        private void HideAside()
+        {
+            _asideTask = null;
+            if (_aside != null) _aside.style.visibility = Visibility.Hidden;
+        }
+
+        /// <summary>Adelanto: la situación y los pasos por los que se va a pasar.</summary>
+        private void ToggleAside(TaskDefinition task)
+        {
+            if (_asideTask == task.Id) { HideAside(); return; }
+            _asideTask = task.Id;
+            _aside.Clear();
+            _aside.Add(new Label(task.Title) { name = "aside-title" });
+            string situation = task.Problem.Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries)[0];
+            _aside.Add(new Label(situation) { name = "aside-text" });
+            var phases = task.Steps.Select(s => s.Phase).Where((p, i) => i == 0 || task.Steps[i - 1].Phase != p).ToList();
+            for (int i = 0; i < phases.Count; i++)
+            {
+                var line = new VisualElement();
+                line.AddToClassList("aside-step");
+                var number = new Label((i + 1).ToString());
+                number.AddToClassList("aside-number");
+                var name = new Label(phases[i]);
+                name.AddToClassList("aside-name");
+                line.Add(number);
+                line.Add(name);
+                _aside.Add(line);
+            }
+            _aside.style.visibility = Visibility.Visible;
         }
 
         /// <summary>Brief de la actividad sobre la cinemática del menú; Empezar recarga la escena y arranca los pasos.</summary>
         private void ShowBrief(TaskDefinition task)
         {
-            var list = _overlay.Q("menu-card");
-            list.style.display = DisplayStyle.None;
+            var select = _overlay.Q("menu-select");
+            HideAside();
+            select.style.display = DisplayStyle.None;
             VisualElement brief = null;
-            brief = TaskBrief.Build(task, _catalog.GetComponent<CatalogPreviews>(),
-                () => { brief.RemoveFromHierarchy(); list.style.display = DisplayStyle.Flex; },
+            brief = TaskBrief.Build(task,
+                () => { brief.RemoveFromHierarchy(); select.style.display = DisplayStyle.Flex; },
                 () => { _presented = true; Choose(task.Id); });
             _overlay.Add(brief);
-        }
-
-        /// <summary>Tarjeta de una actividad: foto del tablero armado, título, explicación e ícono con el adelanto del problema.</summary>
-        private VisualElement ActivityCard(TaskDefinition task)
-        {
-            var card = new Button(() => ShowBrief(task));
-            card.AddToClassList("activity");
-            var photo = new VisualElement { pickingMode = PickingMode.Ignore };
-            photo.AddToClassList("activity-photo");
-            var tex = Resources.Load<Texture2D>("TaskThumbs/" + task.Id);
-            if (tex != null) photo.style.backgroundImage = tex;
-            card.Add(photo);
-            card.Add(new Label(task.Title) { name = "activity-title", pickingMode = PickingMode.Ignore });
-            card.Add(new Label(task.Summary) { name = "activity-summary", pickingMode = PickingMode.Ignore });
-
-            var preview = Preview(task);
-            preview.style.display = DisplayStyle.None;
-            var info = new Button { name = "activity-info" };
-            info.clicked += () => preview.style.display = preview.style.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
-            info.Add(new IconElement(HudIcon.Info));
-            card.Add(preview);
-            card.Add(info);
-            return card;
-        }
-
-        /// <summary>Adelanto resumido: la situación, qué se va a armar y qué se aprende.</summary>
-        private static VisualElement Preview(TaskDefinition task)
-        {
-            var box = new VisualElement { name = "activity-preview", pickingMode = PickingMode.Ignore };
-            box.Add(new Label("ADELANTO") { name = "preview-heading" });
-            string first = task.Problem.Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries)[0];
-            box.Add(new Label(first) { name = "preview-text" });
-            int parts = task.Parts.Sum(p => p.count);
-            var stats = new VisualElement { name = "preview-stats" };
-            foreach (var stat in new[] { $"{task.Steps.Count} pasos", $"{parts} piezas" })
-                stats.Add(new Label(stat) { name = "preview-chip" });
-            box.Add(stats);
-            return box;
         }
 
         private static Button MenuButton(string text, System.Action onClick)
         {
             var b = new Button(onClick) { text = text };
             b.AddToClassList("menu-button");
-            return b;
-        }
-
-        private static Button Option(string title, string desc, System.Action onClick)
-        {
-            var b = new Button(onClick);
-            b.AddToClassList("menu-option");
-            b.Add(new Label(title) { name = "option-title" });
-            b.Add(new Label(desc) { name = "option-desc" });
             return b;
         }
 

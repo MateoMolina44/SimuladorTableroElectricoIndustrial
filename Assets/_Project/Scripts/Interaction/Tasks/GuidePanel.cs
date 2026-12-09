@@ -102,10 +102,9 @@ namespace Tablero.Interaction.Tasks
             var task = _runner.Task;
             if (task == null) return;
             _modal.Clear();
-            var previews = FindFirstObjectByType<CatalogPanel>()?.GetComponent<CatalogPreviews>();
             var card = first
-                ? TaskBrief.Build(task, previews, () => BackToMenu?.Invoke(), Begin)
-                : TaskBrief.Build(task, previews, () => _modal.style.display = DisplayStyle.None, null);
+                ? TaskBrief.Build(task, () => BackToMenu?.Invoke(), Begin)
+                : TaskBrief.Build(task, () => _modal.style.display = DisplayStyle.None, null);
             _modal.Add(card);
             _modal.style.display = DisplayStyle.Flex;
         }
